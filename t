@@ -1,1 +1,7 @@
-In PBUS, we were experiencing timeout issues with the Update Initiative API, particularly in UAT. During our code analysis, we identified that the GSI query was fetching unnecessary DynamoDB records and filtering them at the application level. To resolve this, we optimized the query to fetch only the relevant records using the initiative group ID. We also introduced DynamoDB call tracking to monitor database calls and execution time, helping us identify future performance bottlenecks.
+Implementation is completed across all six repositories, and the respective PRs have been raised.
+
+Currently, the builds are failing due to the existing global BlazeMeter authentication issue, which is unrelated to our changes.
+
+PR merging is on hold until the authentication issue is resolved. Once the issue is fixed, we will rerun the builds, validate successful execution and proceed with merging.
+
+Peer review and main review subtasks will be created separately.
