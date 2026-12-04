@@ -1,7 +1,3 @@
-Implementation is completed across all six repositories, and the respective PRs have been raised.
+We need to upgrade Photon from 4.1.5 to 4.1.7 in the assigned repositories.
 
-Currently, the builds are failing due to the existing global BlazeMeter authentication issue, which is unrelated to our changes.
-
-PR merging is on hold until the authentication issue is resolved. Once the issue is fixed, we will rerun the builds, validate successful execution and proceed with merging.
-
-Peer review and main review subtasks will be created separately.
+While making these changes, please ensure that we don't explicitly mention dependency versions in the pom.xml wherever those dependencies are managed by Photon. Remove the explicit versions and run the Maven build locally. If any dependency is not managed by Photon and the build fails due to a missing dependency version, retain the explicit version only for that dependency.
