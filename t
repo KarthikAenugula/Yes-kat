@@ -1,38 +1,14 @@
-Act as a senior full-stack engineer and performance optimization specialist. Help me perform a comprehensive UI and API performance analysis of the CPL Builder application in the DEV1 environment.
+For CPLCONFIG-38394, analyze the existing getAllCardProducts caching implementation in the product-specification-data-service repository and compare it with getProdSbprodByFilter.
 
-### Objective
-Identify slow-loading UI pages, slow APIs, duplicate API calls, and unnecessary API calls that impact application performance.
+1. Trace the existing normal-flow caching implementation end to end, including all classes, methods, Redis keys, list and key-value paths, TTL, scheduled refresh and invalidation mechanisms.
+2. Compare normal Card Product entities and table relationships with CPL Expansion entities and table relationships.
+3. Identify lazy-loaded relationships and potential serialization issues in the expansion flow.
+4. Analyze whether we should cache the complete expansion dataset or individual filtered responses.
+5. Identify entity mutations, especially setProdSbprodVers, and recommend how to avoid cross-request data corruption.
+6. Identify all create/update/delete operations that should trigger cache refresh or invalidation, including operations in other services if visible.
+7. Verify entitlement and product-line filtering behavior to prevent cross-user data exposure.
+8. Identify whether the related getHighestVersionActiveAndLegacyCardProductsByFilterProdBuild API shares the same data retrieval logic and could be impacted.
+9. Recommend the best implementation approach by reusing existing Redis infrastructure wherever possible.
+10. Provide exact classes and methods requiring changes, risks, unit testing strategy and Dev performance validation plan.
 
-### Scope of analysis
-
-1. Review all CPL Builder UI pages, including Storefront, Product Features, CPL Expansion, Admin pages, and other available modules.
-2. Identify APIs contributing to slow page loading.
-3. Identify duplicate API calls with identical endpoints, parameters, and payloads.
-4. Identify unnecessary API calls that are not required for the current page or functionality.
-5. Check whether CPL Expansion APIs are being triggered even when the CPL Expansion feature is disabled.
-6. Analyze common API calls, including Communication Center and AMDS. Consider their functional dependencies before recommending any changes.
-7. Identify opportunities for caching, conditional API execution, lazy loading, parallel execution, and eliminating redundant requests.
-8. Trace problematic API calls to their frontend components and backend services wherever repository access is available.
-
-### Expected output
-
-For each finding, provide:
-
-- Page or module name
-- Steps to reproduce
-- API endpoint and HTTP method
-- API response time
-- Number of API calls
-- Issue category: Slow API, Duplicate API, or Unnecessary API
-- Root cause, if confirmed
-- Potential performance impact
-- Recommended optimization
-- Impacted frontend and backend components
-- Priority: High, Medium, or Low
-- Screenshot or network evidence reference
-
-Prepare the findings in a structured table suitable for updating the existing Excel App Testing sheet.
-
-Do not modify any code at this stage. Focus only on analysis and recommendations. Do not assume an API is unnecessary without validating its functional dependencies. Clearly distinguish confirmed findings from potential optimization opportunities.
-
-If browser access is unavailable, guide me through collecting the required Chrome DevTools Network data, HAR files, and screenshots for each page.
+Create a markdown document named CPLCONFIG-38394-cache-implementation-plan.md. Support all findings with actual code references and distinguish verified findings from assumptions. Do not modify any application code yet.
