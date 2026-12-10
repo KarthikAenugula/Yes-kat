@@ -1,14 +1,27 @@
-For CPLCONFIG-38394, analyze the existing getAllCardProducts caching implementation in the product-specification-data-service repository and compare it with getProdSbprodByFilter.
+Based on the implementation plan prepared for CPLCONFIG-38394, perform further code-level analysis and clarify the following points before we proceed with implementation.
 
-1. Trace the existing normal-flow caching implementation end to end, including all classes, methods, Redis keys, list and key-value paths, TTL, scheduled refresh and invalidation mechanisms.
-2. Compare normal Card Product entities and table relationships with CPL Expansion entities and table relationships.
-3. Identify lazy-loaded relationships and potential serialization issues in the expansion flow.
-4. Analyze whether we should cache the complete expansion dataset or individual filtered responses.
-5. Identify entity mutations, especially setProdSbprodVers, and recommend how to avoid cross-request data corruption.
-6. Identify all create/update/delete operations that should trigger cache refresh or invalidation, including operations in other services if visible.
-7. Verify entitlement and product-line filtering behavior to prevent cross-user data exposure.
-8. Identify whether the related getHighestVersionActiveAndLegacyCardProductsByFilterProdBuild API shares the same data retrieval logic and could be impacted.
-9. Recommend the best implementation approach by reusing existing Redis infrastructure wherever possible.
-10. Provide exact classes and methods requiring changes, risks, unit testing strategy and Dev performance validation plan.
+1. Identify the actual CPL Expansion scheduler, its repository, GraphQL query, execution frequency and concurrency. Confirm which PSDS API it invokes.
 
-Create a markdown document named CPLCONFIG-38394-cache-implementation-plan.md. Support all findings with actual code references and distinguish verified findings from assumptions. Do not modify any application code yet.
+2. Verify whether existing ProdSbprod DTOs are available and sufficient for caching all the required fields without introducing new DTOs.
+
+3. Analyze the existing Redis caching configuration and confirm the effective TTL for `CARD_PROD_LIST`. Can we reuse the same configuration for `PROD_SBPROD_LIST`?
+
+4. Identify all callers of `/refreshCacheProductSpecificationData` and confirm whether product activation, lifecycle status changes and product-line updates trigger cache refresh.
+
+5. Verify whether `getProdSbprodByFilter` and `getHighestVersionActiveAndLegacyCardProductsByFilterProdBuild` can safely reuse the same cached dataset without affecting ordering, duplicate handling or existing response behavior.
+
+6. Check how the existing cache refresh mechanism handles multiple pods, concurrent requests and cache misses. Identify whether a distributed lock is already available.
+
+7. Analyze whether the existing cache implementation can be reused with minimal code changes instead of introducing unnecessary new components.
+
+8. Verify how `myProductLines` filtering and entitlement behavior will be preserved when serving data from Redis.
+
+9. Confirm whether cache configuration changes can take effect without application redeployment.
+
+10. Identify any additional repositories that require changes to satisfy the complete Jira acceptance criteria.
+
+For each finding, provide the repository name, class name, method name, file path and relevant code references.
+
+Clearly separate verified findings, assumptions, risks and questions requiring team confirmation.
+
+Do not make any code changes yet. Update the existing `CPLCONFIG-38394-cache-implementation-plan.md` document with the findings.
