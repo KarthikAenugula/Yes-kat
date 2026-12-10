@@ -1,27 +1,25 @@
-Based on the implementation plan prepared for CPLCONFIG-38394, perform further code-level analysis and clarify the following points before we proceed with implementation.
+Review the existing CPLCONFIG-38394 implementation plan strictly against the Jira description and acceptance criteria.
 
-1. Identify the actual CPL Expansion scheduler, its repository, GraphQL query, execution frequency and concurrency. Confirm which PSDS API it invokes.
+Do not introduce additional requirements or expand the story scope.
 
-2. Verify whether existing ProdSbprod DTOs are available and sufficient for caching all the required fields without introducing new DTOs.
+Please confirm the following:
 
-3. Analyze the existing Redis caching configuration and confirm the effective TTL for `CARD_PROD_LIST`. Can we reuse the same configuration for `PROD_SBPROD_LIST`?
+1. How can we reuse the existing normal Card Product caching mechanism for `getProdSbprodByFilter`?
+2. Can we reuse the existing list and key-value caching approach for CPL Expansion?
+3. How should we handle expansion table relationships and lazy-loaded entities during cache serialization and deserialization?
+4. Can we reuse the existing cache refresh scheduler and endpoint?
+5. How can we ensure existing filtering, lifecycle selection and API response behavior remain unchanged?
+6. What are the minimum classes, methods and configuration changes required?
+7. Are there any technical blockers or dependencies preventing implementation?
+8. How can we validate the performance improvement in Dev?
 
-4. Identify all callers of `/refreshCacheProductSpecificationData` and confirm whether product activation, lifecycle status changes and product-line updates trigger cache refresh.
+Provide actual code references for every finding.
 
-5. Verify whether `getProdSbprodByFilter` and `getHighestVersionActiveAndLegacyCardProductsByFilterProdBuild` can safely reuse the same cached dataset without affecting ordering, duplicate handling or existing response behavior.
+Clearly categorize the changes as:
+- Mandatory changes required by the ticket.
+- Optional changes that are outside the ticket scope.
+- Technical clarifications required from Naveena.
 
-6. Check how the existing cache refresh mechanism handles multiple pods, concurrent requests and cache misses. Identify whether a distributed lock is already available.
+Keep the implementation simple and consistent with the existing PSDS coding and caching patterns.
 
-7. Analyze whether the existing cache implementation can be reused with minimal code changes instead of introducing unnecessary new components.
-
-8. Verify how `myProductLines` filtering and entitlement behavior will be preserved when serving data from Redis.
-
-9. Confirm whether cache configuration changes can take effect without application redeployment.
-
-10. Identify any additional repositories that require changes to satisfy the complete Jira acceptance criteria.
-
-For each finding, provide the repository name, class name, method name, file path and relevant code references.
-
-Clearly separate verified findings, assumptions, risks and questions requiring team confirmation.
-
-Do not make any code changes yet. Update the existing `CPLCONFIG-38394-cache-implementation-plan.md` document with the findings.
+Do not modify any application code yet. Update the existing implementation plan.
