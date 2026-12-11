@@ -1,25 +1,29 @@
-Review the existing CPLCONFIG-38394 implementation plan strictly against the Jira description and acceptance criteria.
+Update the existing CPLCONFIG-38394-cache-implementation-plan.md based on the latest technical discussion with Naveena.
 
-Do not introduce additional requirements or expand the story scope.
+The following requirements have been clarified:
 
-Please confirm the following:
+- CPL Expansion will eventually replace the normal Card Product flow.
+- Expansion caching must be completely independent of the normal flow.
+- Use the existing normal-flow caching implementation only as a reference.
+- Do not reuse normal Card Product DTOs, service classes or utility classes that may be removed in the future.
+- Create expansion-specific DTOs, Redis service classes, utility classes and cache keys wherever required.
+- Common Redis infrastructure can be reused, provided it does not create a dependency on the normal flow.
 
-1. How can we reuse the existing normal Card Product caching mechanism for `getProdSbprodByFilter`?
-2. Can we reuse the existing list and key-value caching approach for CPL Expansion?
-3. How should we handle expansion table relationships and lazy-loaded entities during cache serialization and deserialization?
-4. Can we reuse the existing cache refresh scheduler and endpoint?
-5. How can we ensure existing filtering, lifecycle selection and API response behavior remain unchanged?
-6. What are the minimum classes, methods and configuration changes required?
-7. Are there any technical blockers or dependencies preventing implementation?
-8. How can we validate the performance improvement in Dev?
+Perform the following code-level analysis:
 
-Provide actual code references for every finding.
+1. Trace all expansion table and entity relationships involved in the `getProdSbprodByFilter` API.
+2. Identify all required lazy-loaded relationships and fields that need to be included in the expansion cache.
+3. Review the existing normal-flow DTO structure and propose an independent expansion-specific DTO structure, including field mappings and nested relationships.
+4. Analyze the existing list and key-value caching patterns and recommend which approach is suitable for expansion.
+5. Propose independent expansion Redis service and utility classes, following existing PSDS coding standards.
+6. Analyze how cache population, refresh, expiration and database fallback should work independently of the normal flow.
+7. Ensure existing filtering, lifecycle selection, product-line filtering and API response behavior remain unchanged.
+8. Verify that removing the normal Card Product flow in the future will not break expansion caching.
+9. Provide the exact list of new classes, existing classes requiring modification, methods and configuration changes.
+10. Identify any remaining technical clarifications or blockers.
 
-Clearly categorize the changes as:
-- Mandatory changes required by the ticket.
-- Optional changes that are outside the ticket scope.
-- Technical clarifications required from Naveena.
+Keep the analysis strictly within CPLCONFIG-38394 acceptance criteria. Do not optimize unrelated APIs or introduce unnecessary infrastructure changes.
 
-Keep the implementation simple and consistent with the existing PSDS coding and caching patterns.
+Support all findings with actual code references. Clearly distinguish verified findings from proposed changes and assumptions.
 
-Do not modify any application code yet. Update the existing implementation plan.
+Update the existing implementation plan. Do not modify any application code yet.
