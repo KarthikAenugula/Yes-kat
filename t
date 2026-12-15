@@ -1,16 +1,22 @@
-We have completed the Batch 2 analysis for CPLCONFIG-37816.
+Proceed with the Batch 2 implementation for CPLCONFIG-37816 with the following approved scope:
 
-Now prepare for implementation, but do not modify any files yet.
+1. Implement all 21 operations listed in the validated checklist.
+2. Report D1–D4 as potential service defects. Do not modify production code to fix them or create assertions that assume incorrect behaviour.
+3. Keep the two Datalake operations out of this batch.
+4. Preserve all existing 30 AFT scenarios without modification.
+5. Add the 21 cddsQueries entries to application-aft.yml.
+6. Add only the required "does not contain" step in AppStepDefs.java.
+7. Append new scenarios after the existing Batch 1 scenarios.
 
-First:
-1. Validate the 21 operations against the actual seed SQL data.
-2. Pay special attention to items 11, 12 and 17–20.
-3. Verify GraphQL schema arguments against resolver and repository signatures.
-4. Identify expected positive and negative scenarios.
-5. Reuse existing generic AFT steps.
-6. Preserve all existing 30 scenarios.
-7. Do not modify production Java code, POM, Jules configuration or Liquibase.
-8. Keep the 7 missing-table dependencies and DynamoDB issue separate.
-9. Identify any potential service defects rather than writing assertions for incorrect service behaviour.
+Before proceeding, first verify the Git branch and inspect the existing 15-file diff. Do not accept or overwrite any unrelated changes. Ensure all changes are on the correct feature branch created from dev2-2027-jan.
 
-Provide a final implementation checklist and wait for my approval before editing files.
+Execute positive scenarios first, then negative and boundary scenarios.
+
+Run:
+mvn -P functional-tests verify -Dspring.profiles.active=aft
+
+Verify that the existing 80 AFT scenarios and 10 harness tests continue passing.
+
+Update CPLCONFIG-37816-coverage.md with the actual operation coverage and test results.
+
+Do not commit, push or create a PR. Provide a final report of modified files, scenarios executed, passed/failed tests, coverage achieved and any blocked operations.
