@@ -1,29 +1,16 @@
-The read-only analysis and implementation plan for CPLCONFIG-37816 are reviewed.
+Before proceeding to Batch 2 for CPLCONFIG-37816, perform a detailed review of Batch 1.
 
-Proceed with implementation, but work incrementally in batches of approximately 25 uncovered GraphQL operations.
+1. Review all modified files and identify unnecessary changes.
+2. Verify all 26 newly covered GraphQL operations against query.graphqls.
+3. Verify the positive, negative and boundary scenarios.
+4. Check that no existing 30 AFT scenarios were broken or modified unnecessarily.
+5. Confirm the 80 AFT scenarios and 10 TopHat harness tests pass.
+6. Review the 21 operations involving missing Liquibase tables and identify the exact missing tables.
+7. Investigate the DynamoDB-dependent getAllCardCamApprovalData operation.
+8. Verify that no business logic or production code was changed.
+9. Update CPLCONFIG-37816-coverage.md with the actual operation coverage: 56/106 (52.8%), clearly distinguishing operation coverage from scenario count.
+10. Provide a list of remaining 50 uncovered GraphQL operations.
 
-Important instructions:
+Do not start Batch 2, commit, push or create a PR.
 
-1. Follow the existing src/aft TopHat and Cucumber structure.
-2. Use the installed aft-scenario-coverage skill as a checklist for scenario design.
-3. Add positive scenarios first, followed by negative and boundary scenarios where applicable.
-4. Update application-aft.yml with the required GraphQL queries.
-5. Update AppStepDefs.java only when new request-building or response-validation steps are needed.
-6. Verify all test data against existing fixtures and schema.
-7. Do not invent fixture values or assume unsupported database capabilities.
-8. Investigate the DynamoDB-dependent getAllCardCamApprovalData separately.
-9. Verify the cardDsgnId/cardStckId argument mismatch before changing it.
-10. Do not modify business logic, E2E configurations, Jules configuration, or BVT/PVT tags.
-11. Do not make unnecessary POM or Liquibase changes.
-12. Preserve all existing 30 passing scenarios.
-
-Implementation approach:
-
-- First implement batch 1.
-- Run the functional-tests Maven profile.
-- Analyze failures and fix them.
-- Report the number of operations and scenarios covered.
-- Show the modified files and test results.
-- Wait for my review before starting batch 2.
-
-Do not push commits or create a PR without my approval.
+Provide a review report and wait for my approval.
