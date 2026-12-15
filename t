@@ -1,13 +1,16 @@
-Based on the completed Batch 1 review for CPLCONFIG-37816, prepare a detailed Batch 2 implementation plan.
+We have completed the Batch 2 analysis for CPLCONFIG-37816.
 
-1. Identify the 21 approved seeded-table GraphQL operations.
-2. Map each operation to its corresponding database table and required test scenarios.
-3. Identify missing Liquibase DDL and seed-data dependencies.
-4. Identify the 8 ProdBld/Datalake dependent operations.
-5. Document the DynamoDB testing dependency separately.
-6. Reuse existing generic AFT steps wherever possible.
-7. Preserve all existing 30 scenarios without modification.
-8. Do not modify production code, POM files or Jules configuration.
-9. Do not implement anything or modify files yet.
+Now prepare for implementation, but do not modify any files yet.
 
-Provide the implementation sequence, dependencies, risks and expected test coverage. Wait for my approval before making changes.
+First:
+1. Validate the 21 operations against the actual seed SQL data.
+2. Pay special attention to items 11, 12 and 17–20.
+3. Verify GraphQL schema arguments against resolver and repository signatures.
+4. Identify expected positive and negative scenarios.
+5. Reuse existing generic AFT steps.
+6. Preserve all existing 30 scenarios.
+7. Do not modify production Java code, POM, Jules configuration or Liquibase.
+8. Keep the 7 missing-table dependencies and DynamoDB issue separate.
+9. Identify any potential service defects rather than writing assertions for incorrect service behaviour.
+
+Provide a final implementation checklist and wait for my approval before editing files.
