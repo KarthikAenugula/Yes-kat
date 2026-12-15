@@ -1,16 +1,13 @@
-Before proceeding to Batch 2 for CPLCONFIG-37816, perform a detailed review of Batch 1.
+Based on the completed Batch 1 review for CPLCONFIG-37816, prepare a detailed Batch 2 implementation plan.
 
-1. Review all modified files and identify unnecessary changes.
-2. Verify all 26 newly covered GraphQL operations against query.graphqls.
-3. Verify the positive, negative and boundary scenarios.
-4. Check that no existing 30 AFT scenarios were broken or modified unnecessarily.
-5. Confirm the 80 AFT scenarios and 10 TopHat harness tests pass.
-6. Review the 21 operations involving missing Liquibase tables and identify the exact missing tables.
-7. Investigate the DynamoDB-dependent getAllCardCamApprovalData operation.
-8. Verify that no business logic or production code was changed.
-9. Update CPLCONFIG-37816-coverage.md with the actual operation coverage: 56/106 (52.8%), clearly distinguishing operation coverage from scenario count.
-10. Provide a list of remaining 50 uncovered GraphQL operations.
+1. Identify the 21 approved seeded-table GraphQL operations.
+2. Map each operation to its corresponding database table and required test scenarios.
+3. Identify missing Liquibase DDL and seed-data dependencies.
+4. Identify the 8 ProdBld/Datalake dependent operations.
+5. Document the DynamoDB testing dependency separately.
+6. Reuse existing generic AFT steps wherever possible.
+7. Preserve all existing 30 scenarios without modification.
+8. Do not modify production code, POM files or Jules configuration.
+9. Do not implement anything or modify files yet.
 
-Do not start Batch 2, commit, push or create a PR.
-
-Provide a review report and wait for my approval.
+Provide the implementation sequence, dependencies, risks and expected test coverage. Wait for my approval before making changes.
