@@ -1,129 +1,90 @@
-I have reviewed your technical feasibility report for CPLCONFIG-38804.
+I have reviewed the POC execution results for CPLCONFIG-38804.
 
-You are approved to proceed with the three isolated technical POCs identified in your report.
+The existing DTO mapping and physical TTL validation are encouraging. However, the serializer failure, intermittent missing Redis keys and incomplete persistence validation must be resolved before production implementation.
 
-Do not perform another general repository analysis. Proceed with practical validation and provide actual test execution results.
+Proceed with focused POC remediation only. Do not repeat the general repository analysis or redesign the entire caching solution.
 
-## POC 1 – Existing DTO Mapping and Serialization
+### Priority 1 – Resolve Redis serialization
 
-- Reuse the existing ProdSbprodDto from cpl-builder-database-model:4.2.6.
-- Use the actual application ModelMapper configuration.
-- Validate mapping from ProdSbprodEntity to ProdSbprodDto and back wherever required by the existing API flow.
-- Create representative test data containing all supported nested relationships.
-- Validate versions, features, account relations, additional attributes, card-design relationships and data-processing fixed-value lookups.
-- Validate circular references between ProdSbprodDto and ProdSbprodVerDto.
-- Test complete serialization and deserialization using the existing Redis ObjectMapper configuration.
-- Evaluate reference-aware Jackson serialization if the existing configuration fails.
-- Do not silently ignore or remove relationships to resolve circular references.
-- Validate lazy-loading behavior with an actual persistence context, including after the persistence context is closed.
-- Identify any N+1 database query issues.
-- Ensure cached and uncached objects have equivalent field coverage.
-- Verify that generic mapping and serialization do not require a cache-specific field list.
-- Ensure future additions to ProdSbprodDto do not require cache-specific PSDS implementation changes.
-- Do not introduce new cache DTOs or envelope classes.
-- Do not modify the shared model repository.
+- Investigate the exact root cause of the existing Redis serializer deserialization failure involving DefaultBaseTypeLimitingValidator.
+- Validate an isolated, dedicated Expansion cache serializer using the existing ProdSbprodDto.
+- Reuse the successful identity-aware Jackson mix-in approach where appropriate.
+- Preserve all nested relationships and circular back-references.
+- Validate actual Redis write/read round-trip, not just ObjectMapper serialization in memory.
+- Do not modify the shared Redis serializer.
+- Do not disable security validation or enable unrestricted polymorphic deserialization.
+- Do not introduce new cache DTOs, envelopes or shared model changes.
+- Verify compatibility with the Photon cache wrapper and dedicated cache region.
 
-## POC 2 – Configurable Physical Redis TTL
+### Priority 2 – Resolve intermittent missing Redis keys
 
-- Reuse the existing property psds.prod-sbprod-cache.ttl-minutes.
-- Retain the default value of 60 minutes in application.yml.
-- Do not hardcode TTL in Java.
-- Validate a dedicated Expansion cache region using the existing Redis cache manager and Photon 4.1.7 integration.
-- Verify RedisCacheConfiguration.entryTtl(Duration) and named cache-region configuration.
-- Verify compatibility with the Photon MetricEnabledCache wrapper.
-- Validate physical Redis TTL for individual cached objects.
-- Validate configurable TTL overrides using a shorter test-specific duration.
-- Verify that expired entries are no longer available.
-- Verify that the existing 24-hour TTL for unrelated caches remains unchanged.
-- Validate expiration consistency between individual entries and the identifier index.
+Investigate why SB2, SB3, SB4, SB8 and SB9 were missing during the full POC execution while the isolated concurrent-write test passed.
+
+- Review the actual Redis connection lifecycle, executor lifecycle, asynchronous completion handling and test isolation.
+- Check whether shared cache initialization, cleanup, expiration, connection reuse or test ordering contributes to the failure.
+- Verify that every asynchronous write completes successfully and that exceptions are propagated.
+- Capture write acknowledgements, expected keys and actual physical Redis keys.
+- Identify whether the issue belongs to the test infrastructure or the proposed caching approach.
+- Do not assume the root cause without evidence.
+- Do not mask the failure by adding sleeps, increasing timeouts, blindly retrying or weakening assertions.
+- Execute the concurrent-write test repeatedly, at least 20 iterations, with 250 entries per iteration.
+- Execute the complete POC suite repeatedly, at least five times, using properly isolated test data.
+- Confirm zero missing keys across successful writes.
+- Validate injected write failures and ensure incomplete datasets are never published.
+- Preserve the previous valid index when cache population fails.
+- Verify missing, expired and malformed entries trigger complete fallback rather than partial responses.
+
+### Priority 3 – Complete persistence and lazy-loading validation
+
+- Expand the H2/Hibernate fixture to persist representative nested relationships, including versions, features, account relations, card designs and fixed-value lookups.
+- Validate entity-to-DTO conversion within an appropriate persistence context.
+- Verify DTO serialization and subsequent access after the persistence context is closed.
+- Measure SQL query counts for increasing dataset sizes.
+- Identify any N+1 query behavior across the complete representative relationship graph.
+- Evaluate the simplest existing repository or transactional approach to resolve lazy-loading issues.
+- Do not globally change lazy relationships to eager fetching.
+
+### Priority 4 – Preserve existing behavior
+
+- Retain the existing GraphQL API and response contract.
+- Preserve myProductLines restrictions, existing filtering, search and sorting behavior.
+- Do not remove the existing response-cache service or shared custom cache classes yet.
+- Retain the successful configurable physical TTL approach.
+- Keep the existing 24-hour TTL for unrelated caches unchanged.
 - Do not introduce a scheduler.
-- Do not change the global Redis TTL.
-- Do not remove the existing logical TTL implementation until physical expiration has been proven.
+- Treat generation-based publication as a proposed approach pending design confirmation.
+- Do not claim Redis Cluster compatibility based on standalone Redis tests.
+- If approved Redis Cluster test infrastructure is unavailable, report that validation as BLOCKED.
 
-## POC 3 – Individual-Object Caching and Combined Retrieval
+### Scope restrictions
 
-Use the existing reference implementation identified in origin/develop-cache, particularly CardProductServiceUtil.java.
+Modify only the existing POC test classes or isolated test-specific configuration as required.
 
-- Reuse the existing bounded concurrency pattern wherever appropriate.
-- Validate CompletableFuture-based concurrent individual-object writes.
-- Use the confirmed composite identity consisting of entpProdClsCd and sbprodCd.
-- Validate collision-safe Redis key generation.
-- Cache individual ProdSbprodDto objects rather than the entire product list.
-- Maintain only the identifier index or minimal metadata required for complete retrieval.
-- Validate combined retrieval of all individual objects.
-- Preserve the original dataset ordering.
-- Compare bounded concurrent GET operations against supported cluster-safe pipelined retrieval, if available.
-- Do not assume arbitrary multi-key MGET is supported across Redis Cluster slots.
-- Avoid concentrating all Expansion cache keys into one Redis Cluster slot without justification.
-- Validate individual write failures.
-- Validate missing and expired cache entries.
-- Validate corrupt cache entries.
-- Validate repository fallback when the cached dataset is incomplete.
-- Validate concurrent cache population from multiple application instances.
-- Evaluate generation-based publication to prevent mixing partially populated datasets.
-- Publish the identifier index or active generation only after all required writes succeed.
-- Ensure a failed or delayed refresh cannot overwrite a newer valid dataset with stale data.
-- Never return an incomplete cached dataset as a successful complete response.
-- Keep the implementation simple and avoid unnecessary abstractions.
+Do not modify production source files, production configuration, dependency manifests or unrelated functionality.
 
-Generation-based publication is a proposed approach, not yet an approved production design. Validate its necessity and compare it with the existing implementation pattern.
+Do not commit, push or deploy anything.
 
-## POC Scope and Restrictions
+Use only approved local test infrastructure and synthetic test data.
 
-- Create isolated test classes and test-specific configurations only.
-- Do not modify production Java classes or production configuration files.
-- Do not remove existing cache classes yet.
-- Do not modify unrelated functionality.
-- Do not overwrite or revert existing work.
-- Do not introduce new production dependencies without approval.
-- Use synthetic or approved non-sensitive test data.
-- Use existing approved local test infrastructure.
-- Do not connect to production Redis or databases.
-- Do not deploy any changes.
-- Do not commit or push changes.
-- If an integration environment or required dependency is unavailable, clearly report the limitation rather than claiming the test passed.
-- Mock-based tests must not be presented as proof of actual Redis Cluster or physical TTL behavior.
+### Expected output
 
-## Filter-Response Cache
+Provide a concise remediation report containing:
 
-The proposed removal set is:
+1. Exact root cause of the serializer failure.
+2. Exact root cause of the intermittent missing Redis keys.
+3. Changes made to resolve each issue.
+4. Actual Redis DTO round-trip results.
+5. Repeated concurrent-write test results, including missing-key counts.
+6. Full POC repeated execution results.
+7. Lazy-loading and SQL query-count results.
+8. Failure-handling and fallback validation results.
+9. Remaining technical blockers.
+10. Recommended minimal production implementation.
+11. Git status and exact files modified.
+12. Final PASS, FAIL or BLOCKED status for each POC.
 
-- ProdSbprodResponseCacheService.java
-- ProdSbprodFilterCacheEnvelope.java
-- ProdSbprodCacheDto.java
-- ProdSbprodCacheEnvelope.java
-- ProdSbprodCacheMapper.java
-
-Do not remove these classes during the POC phase.
-
-Verify that the proposed replacement can preserve the existing filtering, myProductLines restrictions, entitlement-related behavior, free-text search, sorting and GraphQL response structures.
-
-The final removal decision will be made after reviewing the POC results.
-
-## Expected Output
-
-After executing the POCs, provide:
-
-1. POC execution summary with PASS, FAIL or BLOCKED status.
-2. Exact test classes and methods created.
-3. Exact commands executed.
-4. Actual number of tests executed, passed, failed and skipped.
-5. DTO mapping and relationship validation results.
-6. Serialization and circular-reference validation results.
-7. Lazy-loading and database-query findings.
-8. Actual Redis TTL validation results.
-9. Confirmation that unrelated cache TTLs remain unchanged.
-10. Concurrent individual-write results.
-11. Combined retrieval and performance comparison.
-12. Partial-cache-miss and failed-write handling results.
-13. Multi-instance consistency findings.
-14. Recommended production implementation approach.
-15. Exact production files that will need modification.
-16. Remaining blockers and questions for Rajesh or Krishna.
-17. Git status and list of files created or modified.
-
-Provide actual test evidence rather than only theoretical conclusions.
+Clearly distinguish proven results from assumptions and test-environment limitations.
 
 All future deployment and performance validation must target DEV only.
 
-Stop after completing the POCs and wait for my approval before proceeding with production implementation changes.
+Stop after completing the focused remediation and wait for my approval before modifying production implementation.
