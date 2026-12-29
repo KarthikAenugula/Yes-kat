@@ -1,259 +1,423 @@
-Act as a senior Java Spring Boot backend engineer and perform a comprehensive technical review of the current feature branch implementation for Jira story CPLCONFIG-38804.
+# CPLCONFIG-38804 – PSDS Expansion Caching Refactoring
 
-**Story:** Implementation of getProdSbprodByFilter cache analysis and CPL Expansion scheduler.
+## Background and Objective
 
-**Repository:** product-specification-data-service
+Analyze the current Expansion caching implementation in the `product-specification-data-service` (PSDS) repository, specifically the `feature/CPLCONFIG-38804` branch, against the `develop-green` base branch. Verify the actual branch configuration before proceeding.
 
-**Objective:** Prepare a detailed technical review document for a discussion with Rajesh regarding the new independent Redis cache implementation, excluded relationships, consumer compatibility, performance and remaining implementation work.
+Based on the technical design and code review discussion with Rajesh on December 29, 2026, we need to refactor the existing caching implementation to reuse existing model DTOs, eliminate unnecessary custom classes, implement individual-object Redis caching, and follow existing caching implementation patterns.
 
-Create a single Markdown file named:
+The following requirements must be considered during the analysis.
 
-`CPLCONFIG-38804_Technical_Review.md`
+## 1. Reuse Existing Model DTO
 
-Include the following sections.
+- Do not create any new DTO classes specifically for caching.
+- Reuse the existing `ProdSbprodDto.java` from the `product-specification-database-model` repository.
+- Repository: `product-specification-database-model`
+- Fully qualified class name: `com.jpmc.ccb.cpl.cpl_builder_database_model.dto.ProdSbprodDto`
+- Identify whether the required model dependency is already available in PSDS.
+- Identify and reuse the existing entity-to-DTO mapping mechanism wherever possible.
+- Preserve all existing DTO fields, nested objects and relationships.
+- Do not create a reduced representation of the existing DTO.
+- Ensure cached and uncached API responses have consistent field coverage.
+- Use the existing DTO directly for Redis serialization and deserialization.
 
-## 1. Story and Git Branch Details
+## 2. Remove Unnecessary Custom Classes
 
-- Current feature branch name.
-- Base branch and relevant commit history.
-- List of all added, modified and deleted files compared with develop-green.
-- Purpose of each change.
-- Current implementation status.
-- Pending requirements and known blockers.
+Rajesh explicitly instructed that we do not need the newly introduced custom DTO and envelope classes.
 
-## 2. Existing Implementation Before Cache Changes
+Identify and remove the following classes introduced as part of CPLCONFIG-38804:
 
-- Explain the original getProdSbprodByFilter execution flow.
-- Identify the GraphQL resolver, controller, service, repository and database interactions.
-- Explain the existing filtering, lifecycle selection and ordering logic.
-- Identify the relationships retrieved from the database.
-- Explain the original performance concerns with supporting code evidence.
+- Custom cache DTO Java class.
+- Cache envelope Java class.
+- Filter cache envelope Java class.
 
-## 3. New Cache Implementation
+Additionally:
 
-Explain the complete implementation of:
+- Identify the exact class names and file paths.
+- Identify all references and dependencies associated with these classes.
+- Remove unnecessary imports, serialization logic, helper methods, constants and configurations introduced exclusively for these classes.
+- Review the custom mapper and remove it if an existing mapper can be reused.
+- Update or remove associated unit tests as appropriate.
+- Do not introduce replacement custom DTOs or envelope classes.
+- Retain only the service, utility and mapping changes genuinely required for the revised caching implementation.
+- Do not remove classes or configurations used by unrelated functionality.
 
-- getProdSbprodByFilter
-- ProdSbprodCacheService.java
-- ProdSbprodCacheMapper.java
-- ProdSbprodCacheDto.java
-- ProdSbprodCacheEnvelope.java
-- All other newly added or modified classes.
+## 3. Individual-Object Redis Caching
 
-For each class, provide:
+The current implementation stores the complete dataset as a list. Rajesh explicitly instructed that we should not cache the entire dataset as a single Redis entry.
 
-- Exact file path.
-- Class and method names.
-- Current line numbers.
-- Purpose and responsibilities.
-- Relevant code snippets with explanations.
-- How it interacts with other components.
+The expected implementation is:
 
-Provide a Mermaid sequence diagram showing the complete request execution flow for cache hits, cache misses, expiration and Redis failures.
+- Fetch the required entities from the repository.
+- Convert the entities into the existing `ProdSbprodDto` objects.
+- Cache each DTO individually against its corresponding unique product or sub-product ID.
+- Verify the correct unique identifier from the existing entity and DTO.
+- Do not store the complete dataset as a single serialized list.
+- Follow the existing Redis key naming conventions.
+- Ensure the Expansion cache entries are isolated appropriately from existing Card Product cache entries.
 
-## 4. Redis Cache Configuration
+During retrieval:
 
-Explain:
+- Retrieve the individual cached objects.
+- Combine all the required objects into the dataset.
+- Apply the existing filtering and sorting logic.
+- Return the existing GraphQL response structure.
 
-- Cache key PROD_SBPROD_LIST.
-- Redis configuration and cache namespace.
-- Cache serialization and deserialization.
-- Logical TTL and physical Redis TTL, if applicable.
-- psds.prod-sbprod-cache.ttl-minutes configuration.
+Identify how the complete set of individual cache keys or IDs will be maintained and retrieved without introducing expensive Redis operations or unnecessary database calls.
+
+Do not use expensive Redis key-discovery operations such as KEYS in the production request flow.
+
+## 4. Concurrent Redis Cache Writes
+
+Rajesh mentioned that the existing implementation saves individual objects concurrently in a threaded manner.
+
+- Identify and reuse the existing concurrent Redis write mechanism.
+- Avoid introducing a new threading framework if an existing mechanism is available.
+- Follow existing executor, thread-pool and concurrency configurations.
+- Ensure concurrent writes are completed successfully before treating the dataset as fully cached.
+- Handle individual write failures appropriately.
+- Avoid excessive Redis calls, uncontrolled thread creation and unnecessary resource consumption.
+- Identify whether existing bulk retrieval, pipelining or batching mechanisms can be reused when retrieving individual cached objects.
+- Ensure the revised implementation does not introduce an N+1 Redis retrieval problem.
+
+## 5. Refer to Krishna's Existing Implementation
+
+Rajesh mentioned that Krishna previously implemented individual-ID-based caching in PSDS or a related existing implementation.
+
+- Search the current repository and Git history for Krishna's caching implementation.
+- Review previous merged PRs and commits related to individual-object Redis caching.
+- Identify the relevant classes, methods and implementation patterns.
+- Identify how individual objects are saved against their corresponding IDs.
+- Identify how concurrent writes are implemented.
+- Identify how individual objects are retrieved and combined.
+- Identify how cache completeness, expiration and failures are handled.
+- Identify how Redis keys and TTL are configured.
+- Reuse the existing implementation pattern wherever applicable.
+
+If the implementation cannot be found, explicitly mention this as a dependency requiring clarification from Krishna.
+
+Do not invent an implementation and claim it already exists.
+
+## 6. Reuse Existing GraphQL API and Utility Methods
+
+Rajesh instructed us to follow the existing old filter implementation rather than introduce new APIs.
+
+- Trace the existing `getProdSbprodByFilter` GraphQL API.
+- Identify the underlying service, utility and repository methods invoked by this API.
+- Identify the corresponding old filter implementation demonstrated by Rajesh.
+- Understand how the old filter retrieves data through the existing cache utility before accessing the repository.
+- Implement the revised caching at the appropriate existing service or utility level.
+- Reuse existing APIs and methods wherever possible.
+- Do not introduce unnecessary new APIs.
+- Do not duplicate existing filtering, sorting or search logic.
+- Preserve existing GraphQL request and response contracts.
+
+Provide the complete call flow from the GraphQL resolver to the service, utility, cache and repository.
+
+## 7. Configurable TTL – Default 60 Minutes
+
+The Expansion cache TTL must be configurable through the application property file instead of being hardcoded in Java.
+
+Review and reuse the existing configuration property wherever applicable:
+
+`psds.prod-sbprod-cache.ttl-minutes=60`
+
+Requirements:
+
+- Configure the default TTL as 60 minutes.
+- Do not hardcode the TTL value in Java classes.
+- Identify whether this property already exists in the current implementation.
+- Reuse the existing property rather than introducing duplicate configuration properties.
+- Follow the existing application configuration and property-binding conventions.
+- Ensure TTL can be overridden through environment-specific configuration without modifying Java source code.
+- Identify how Photon manages Redis TTL and expiration.
+- Verify whether Photon supports configurable TTL for individual cache entries.
+- Integrate the configurable TTL with the existing Photon Redis caching mechanism.
+- Apply the configured TTL to each individual `ProdSbprodDto` cache entry.
+- Ensure the expiration mechanism does not affect unrelated Redis cache entries.
+- Avoid maintaining duplicate logical and physical expiration mechanisms unless technically required and explicitly justified.
+- Review how related cache metadata or ID indexes, if required, remain consistent with individual cache-entry expiration.
+- Ensure expired or incomplete cache entries do not result in incomplete API responses.
+- Add unit tests for default TTL, overridden TTL and expiration behavior.
+
+Provide the exact property name, configuration file, configuration-binding mechanism and Java class responsible for consuming the TTL.
+
+If Photon does not support the required per-entry TTL configuration, explicitly identify the limitation and propose an alternative for review before implementing it.
+
+## 8. On-Demand Cache Refresh – No Scheduler
+
+Rajesh confirmed that a scheduled cache refresh is not required for the current Expansion implementation because the existing database retrieval performance is approximately 1–1.5 seconds.
+
+The expected behavior is:
+
+### Cache Hit
+
+- Retrieve the individual cached objects from Redis.
+- Combine the objects into the required dataset.
+- Apply existing filtering and sorting logic.
+- Return the response.
+
+### Cache Miss or TTL Expiration
+
+- Retrieve the required data from the repository.
+- Convert the entities into existing `ProdSbprodDto` objects.
+- Populate the individual Redis cache entries using the existing concurrent write mechanism.
+- Apply existing filtering and sorting logic.
+- Return the response.
+
+Additional requirements:
+
+- Do not introduce a scheduled cache refresh.
+- Handle partial cache misses and expired individual entries.
+- Ensure incomplete cached datasets are not returned as complete results.
+- Handle concurrent cache misses without causing unnecessary repeated repository calls.
+- Preserve graceful fallback to the repository when Redis is unavailable.
+- Ensure cache refresh is performed on demand.
+
+## 9. Future-Proof DTO Extensibility
+
+This is a mandatory design requirement.
+
+Rajesh specifically mentioned that additional fields may be introduced in `ProdSbprodDto.java` in the future. Whenever a new field is added to the existing model DTO, we should not need to make additional cache-specific code changes in PSDS.
+
+Ensure the following:
+
+- Use the existing `ProdSbprodDto` directly as the Redis cache value.
+- Serialize and deserialize the complete existing DTO.
+- Do not maintain a separate cache-specific DTO.
+- Do not maintain a hardcoded list of fields for caching.
+- Avoid custom field-by-field mapping specifically for the cache.
+- Reuse the existing standard entity-to-DTO mapping mechanism.
+- Preserve all nested objects and relationships supported by the existing DTO.
+- Ensure newly introduced DTO fields are automatically supported by the caching layer once the updated model dependency and required standard mapping are available.
+- Ensure adding a new DTO field does not require modifying the cache service, cache utility or cache-specific mapper.
+- Review backward compatibility when deserializing previously cached objects after DTO changes.
+- Identify any serialization configuration that could prevent automatic support for newly introduced fields.
+- Identify whether existing DTO annotations, serializers or mappers could exclude required fields.
+- Ensure cached and uncached responses remain consistent.
+- Identify whether previously cached objects require invalidation when an incompatible DTO version is deployed.
+
+The objective is to make the caching layer independent of individual DTO field definitions.
+
+A model dependency version upgrade or standard entity-to-DTO mapping change may still be required when the shared model changes. However, no additional cache-specific implementation changes should be necessary.
+
+## 10. Review Existing Filter Response Cache
+
+The current implementation contains both dataset-level caching and filtered-response caching.
+
+- Review whether the separate filtered-response cache is necessary under the revised individual-object caching architecture.
+- Identify the impact of removing the filtered-response cache.
+- Identify associated custom classes, methods, key generation logic and configuration.
+- Remove the custom filter cache envelope class as instructed by Rajesh.
+- Preserve existing filtering and search behavior.
+- Ensure the revised architecture does not introduce stale or inconsistent filtered responses.
+- Avoid maintaining redundant cache layers without a valid performance requirement.
+- Ensure user-specific filtering and entitlement restrictions are applied correctly when retrieving shared cached objects.
+
+Provide a recommendation supported by the existing implementation and Rajesh's instructions.
+
+Clearly identify whether retaining or removing the separate filtered-response cache requires further confirmation.
+
+## 11. Backward Compatibility and Regression Impact
+
+Ensure the revised implementation does not impact existing functionality.
+
+Validate the following:
+
+- Existing Card Product functionality.
+- Existing GraphQL APIs.
+- Existing old and new filter functionality.
+- Expansion functionality.
+- Product line filtering.
+- Product team filtering.
+- Existing entitlement-related filtering, wherever applicable.
+- Advanced filtering.
+- Free-text search.
+- Sorting and ordering.
+- Empty and null filter handling.
+- Existing response structures.
+- DTO field and relationship coverage.
+- Existing Redis cache consumers.
+- Existing feature-toggle behavior, wherever applicable.
+- Existing cache configurations used by other modules.
+
+Do not modify unrelated functionality.
+
+## 12. Performance and Reliability
+
+Review the revised implementation for:
+
+- Redis cache-hit performance.
+- Redis cache-miss performance.
+- Concurrent individual-object writes.
+- Combined retrieval of individual objects.
+- Redis network round trips.
+- Serialization and deserialization overhead.
+- Redis memory utilization.
+- Large dataset handling.
+- Thread-pool utilization.
+- Partial cache misses.
+- Concurrent requests.
+- Cache expiration.
+- Cache consistency.
+- Redis connection failures.
+- Repository fallback.
+- Unnecessary repeated repository calls.
+- Cache stampede scenarios.
+- Incomplete concurrent cache population.
+
+Ensure the revised implementation does not introduce an N+1 Redis retrieval problem or uncontrolled concurrent operations.
+
+Compare the proposed approach against the current full-list caching implementation and identify any performance trade-offs.
+
+Do not assume that individual-object caching automatically improves response times. Identify the required performance measurements.
+
+## 13. Logging and Observability
+
+Review and reuse existing logging conventions.
+
+Ensure appropriate logs are available for:
+
+- Cache hit.
+- Cache miss.
+- Partial cache miss.
+- Cache expiration, where observable.
+- Repository fallback.
+- Number of objects retrieved.
+- Number of individual objects cached.
+- Concurrent cache-write completion.
+- Individual cache-write failures.
+- Cache population duration.
+- Combined cache-retrieval duration.
+- Overall API response time.
+- Redis connectivity failures.
+
+Avoid excessive per-object logging for large datasets.
+
+Ensure the logs provide sufficient information to validate the revised implementation through Splunk without exposing sensitive product data.
+
+## 14. Unit Testing and Validation
+
+Identify the existing unit tests that need to be updated, removed or added.
+
+Cover the following scenarios:
+
+- Successful cache hit.
+- Complete cache miss.
+- Partial cache miss.
+- TTL expiration.
 - Default TTL of 60 minutes.
-- Cache enabled/disabled configuration.
-- Cache population and refresh behavior.
-- Cache eviction and invalidation.
-- Database fallback mechanism.
-- Concurrent requests and duplicate cache population.
-- Cache isolation from the existing Card Product flow.
-- How mutable objects and in-place filtering are handled.
-- Potential stale data and memory consumption concerns.
+- Configurable TTL override.
+- Repository fallback.
+- Successful individual-object cache writes.
+- Concurrent cache writes.
+- Individual cache-write failure.
+- Combined retrieval of cached objects.
+- Redis unavailable.
+- Concurrent cache misses.
+- Empty dataset.
+- Null and invalid filters.
+- Existing advanced filtering behavior.
+- Free-text search.
+- Sorting and ordering.
+- Duplicate object handling.
+- Complete DTO serialization and deserialization.
+- Cached versus uncached response comparison.
+- Compatibility with newly introduced DTO fields.
+- Existing Card Product regression scenarios.
+- Existing entitlement and user-specific filtering behavior.
 
-Verify all configuration values against the current code rather than assuming they are implemented.
+Reuse existing testing patterns and frameworks.
 
-## 5. Excluded Relationships – Main Discussion With Rajesh
+Ensure tests associated exclusively with the removed custom DTO and envelope classes are cleaned up appropriately.
 
-Analyze the following relationships that were excluded from the cached response:
+## 15. DEV Deployment and Validation Plan
 
-1. prodSbprodVerFetrsByProdSbprodVer and the feature master.
-2. prodDataProcFixValLkpsByProdSbprod.
-3. prodSbprodAcctRelsByProdSbprod.
-4. prodSbprodVerCardProdCardDsgnsByProdSbprodVer.
+After implementation, prepare a DEV deployment and validation plan.
 
-For each relationship, explain:
+The validation plan should include:
 
-- What business data it represents.
-- Its entity class and database relationship.
-- How the original database response populates it.
-- Why it is excluded from the current cache implementation, if documented.
-- Whether it returns an empty list, null or another value on a cache hit.
-- Whether it is populated on a cache miss.
-- Whether excluding it changes the API response contract.
-- Whether it is used by any existing consumer identified in the available workspace.
-- Potential functional impact if a consumer requests it.
-- Exact changes required to include it in the cache if Rajesh confirms it is needed.
+- Successful application build.
+- Unit test execution.
+- Regression test execution.
+- Application startup validation.
+- Redis connectivity validation.
+- Initial cache-miss behavior.
+- Individual-object cache population.
+- Subsequent cache-hit behavior.
+- Verification of the configured TTL.
+- TTL expiration and on-demand refresh.
+- Concurrent cache-write validation.
+- Cached and uncached response comparison.
+- Existing GraphQL functionality validation.
+- Existing Card Product regression validation.
+- Splunk log verification.
+- Repository call-count comparison.
+- API response-time comparison.
+- Redis memory and network overhead comparison.
 
-Provide a comparison table with the following columns:
+Do not claim deployment or validation has been completed unless supporting evidence is available.
 
-Relationship | Original DB Response | Cache Miss Response | Cache Hit Response | Consumer Usage | Potential Impact | Required Changes
+## 16. Expected Analysis Deliverables
 
-## 6. GraphQL Consumer Analysis
+Before making any code changes, provide a detailed technical analysis containing:
 
-- Locate the GraphQL schema for getProdSbprodByFilter.
-- List all supported input parameters and response fields.
-- Identify all available callers and consumer queries in the workspace.
-- Search automation tests, GraphQL queries, integration tests and configuration files.
-- Verify the automation test selecting entpProdClsCd and sbprodCd.
-- Determine whether any identified consumer requests the four excluded relationships.
-- Identify whether getProdSbprodByFilter is exclusively used by CPL Expansion or also used by other workflows.
-- Identify any missing consumer repositories that need to be reviewed.
-- Explain whether GraphQL selection sets can be used to determine if the cache contains sufficient data for a request.
-- Recommend a safe approach if a consumer requests fields that are not present in the cache.
+1. Current caching architecture.
+2. Current GraphQL-to-repository call flow.
+3. Existing reusable DTO and mapper details.
+4. Krishna's existing individual-object caching implementation, if available.
+5. Exact classes and files to remove.
+6. Exact classes and files to modify.
+7. Existing methods that can be reused.
+8. Proposed individual-object Redis key structure.
+9. Mechanism for identifying and retrieving the complete dataset.
+10. Concurrent cache-write mechanism.
+11. Combined cache-retrieval mechanism.
+12. Existing Photon TTL configuration.
+13. Proposed configurable 60-minute TTL implementation.
+14. Partial cache-miss and Redis failure handling.
+15. Future DTO field extensibility.
+16. Filter-response cache recommendation.
+17. Backward compatibility and regression impact.
+18. Performance risks and mitigation.
+19. Logging and observability changes.
+20. Unit test changes.
+21. DEV deployment and validation plan.
+22. Step-by-step implementation plan.
+23. Open questions requiring confirmation from Rajesh or Krishna.
 
-Do not conclude that the actual Expansion consumer does not require these relationships simply because the automation test does not request them.
+For every finding, provide the exact repository name, file path, class name, method name and line numbers wherever available.
 
-## 7. Normal Card Product Flow
+Clearly distinguish between:
 
-Analyze getHighestVersionActiveAndLegacyCardProductsByFilterProdBuild.
+- Existing implementation verified from the code.
+- Changes explicitly requested by Rajesh.
+- Additional agreed design requirements.
+- Proposed technical improvements.
+- Assumptions and unresolved dependencies.
 
-Explain:
+## Important Instructions
 
-- Its existing execution flow.
-- Whether it continues to retrieve data from the database.
-- Whether it shares any components with the new cache implementation.
-- How we ensure the normal Card Product flow remains unaffected.
-- Potential regression risks.
+- Do not modify any code yet.
+- Do not introduce new DTOs.
+- Remove unnecessary custom DTO and envelope classes.
+- Reuse the existing `ProdSbprodDto.java`.
+- Do not cache the entire dataset as a single list.
+- Cache individual objects against their corresponding unique IDs.
+- Reuse the existing concurrent Redis write mechanism.
+- Combine individual cached objects during retrieval.
+- Configure the TTL through the property file with a default value of 60 minutes.
+- Do not hardcode TTL in Java.
+- Reuse the existing Photon caching mechanism wherever applicable.
+- Do not introduce a scheduler.
+- Do not introduce unnecessary new APIs.
+- Ensure future DTO field additions do not require cache-specific PSDS changes.
+- Preserve existing filtering, sorting and GraphQL response behavior.
+- Do not modify unrelated functionality.
+- Do not make assumptions where the existing code or Git history can be verified.
+- Do not introduce unnecessary abstractions or overengineer the solution.
+- Keep the implementation aligned with existing project coding standards.
 
-## 8. Performance Analysis
+First provide the complete technical analysis and proposed implementation plan for review.
 
-Review available performance evidence and explain:
-
-- Original database response time.
-- Cache miss response time.
-- Cache hit response time.
-- Redis retrieval time.
-- JSON deserialization time.
-- DTO-to-entity mapping time.
-- Filtering and response preparation time.
-- Dataset size.
-- Cache payload size.
-- Potential reasons for the previously observed 40–60 ms performance overhead in Dev.
-- Whether the performance issue has been resolved.
-- Full-dataset caching versus filtered-response caching.
-- Advantages and disadvantages of both approaches.
-- Recommended performance validation strategy using representative Test or Pre-prod workloads.
-
-Clearly distinguish measured results from theoretical performance expectations.
-
-Do not fabricate performance numbers or claim that acceptance criteria are satisfied without supporting evidence.
-
-## 9. Logging and Splunk Validation
-
-Identify:
-
-- Cache hit log messages.
-- Cache miss log messages.
-- Cache expiration log messages.
-- Cache population log messages.
-- Redis failure and database fallback log messages.
-- Application name and logging identifiers.
-- Relevant Flow and Component values.
-- Available Splunk queries for validating cache behavior.
-- Available Splunk queries for comparing API response times.
-
-Include actual log evidence if accessible. Otherwise, provide suggested queries and explicitly mark validation as pending.
-
-## 10. Unit and Integration Testing
-
-- List all newly added and modified test classes.
-- Explain each test scenario and its expected result.
-- Verify cache hit, miss, expiration, disabled cache and Redis failure scenarios.
-- Verify cache mapper tests.
-- Verify excluded relationship behavior.
-- Verify filtering and ordering consistency.
-- Verify response consistency between cache hits and database responses.
-- Identify missing test scenarios.
-- Confirm the latest available test execution results.
-
-Previously reported results were 1,026 passing unit tests, including 15 new tests. Verify these against the latest available test reports.
-
-## 11. Deployment and Pipeline Changes
-
-- Explain changes made to spinnaker-trigger.yml.
-- Explain the temporary feature branch deployment configuration.
-- Identify changes that must be reverted before merging.
-- Provide available deployment status for psds-dev-v1 and psds-dev-v2.
-- Identify environment-specific Redis configuration.
-- List any deployment or configuration dependencies.
-
-## 12. CPL Expansion Scheduler
-
-- Identify the current scheduler implementation status.
-- Locate existing Expansion job entry points.
-- Identify impacted repositories, classes and configuration files.
-- Explain required cron expression, concurrency, retry and failure-handling configuration.
-- Identify what is completed and what is pending.
-- Identify questions requiring clarification from Rajesh or Navina.
-
-Do not mix the separate Admin and Product Inventory Export story into this implementation. Mention it only as a downstream dependency or regression impact area.
-
-## 13. Acceptance Criteria Mapping
-
-Map every acceptance criterion from CPLCONFIG-38804 to:
-
-Acceptance Criterion | Implementation Details | Supporting Evidence | Status | Pending Work
-
-Use the statuses Completed, In Progress, Pending or Requires Confirmation.
-
-## 14. Questions for Rajesh
-
-Prepare the important technical questions that need clarification, particularly:
-
-- Does the actual CPL Expansion consumer request any of the four excluded relationships?
-- Which repository contains the actual consumer GraphQL query?
-- Is the current lightweight cache DTO sufficient?
-- Should cache-hit responses preserve all original relationships?
-- Should requests requiring excluded fields bypass the cache or should the cache be extended?
-- Is the current TTL and invalidation strategy acceptable?
-- Should we retain full-dataset caching or consider filtered-response caching?
-- What performance validation is required before raising the PR?
-- What scheduler configuration is expected?
-
-## 15. Technical Review Meeting Preparation
-
-Prepare at least 25 potential questions Rajesh or Navina might ask about the implementation.
-
-For every question, provide:
-
-- A short, natural first-person spoken answer.
-- A detailed technical explanation.
-- Supporting class, method and line number references.
-- Any limitations or pending confirmations.
-
-Include a two-minute opening explanation covering the implementation, validation results, current concerns and next steps.
-
-## 16. Final Implementation Summary
-
-Summarize:
-
-- What has been implemented.
-- What has been tested.
-- What has been deployed.
-- What is working.
-- What is not yet verified.
-- What requires Rajesh's confirmation.
-- What needs to be completed before raising the PR.
-
-**Important instructions:**
-
-- Analyze the actual current codebase and Git changes.
-- Include exact file paths, class names, method names and line numbers.
-- Include relevant code snippets rather than generic explanations.
-- Clearly distinguish verified facts, assumptions and recommendations.
-- Do not invent implementation details, test results or performance metrics.
-- Do not modify any Java, YAML, XML, test or configuration files.
-- Do not commit or push any changes.
-- Only create CPLCONFIG-38804_Technical_Review.md.
-- Do not include credentials, secrets, tokens or sensitive customer data.
-- Make the document self-contained so another technical reviewer can understand the complete implementation without accessing the repository.
+Proceed with code changes only after receiving my approval.
