@@ -1,109 +1,129 @@
-I have reviewed your analysis for CPLCONFIG-38804. Your proposed direction is aligned with Rajesh's technical review requirements.
+I have reviewed your technical feasibility report for CPLCONFIG-38804.
 
-Before approving the complete implementation, perform the following focused technical feasibility analysis.
+You are approved to proceed with the three isolated technical POCs identified in your report.
 
-### 1. Existing DTO Mapping
+Do not perform another general repository analysis. Proceed with practical validation and provide actual test execution results.
 
-- Verify the existing ProdSbprodDto from cpl-builder-database-model:4.2.6.
-- Verify the existing ModelMapper configuration in ModelMapperConfig.java.
-- Determine whether the complete entity graph can be mapped to the existing DTO, including all nested relationships.
-- Identify any lazy-loading, circular-reference or mapping issues.
-- Ensure future DTO field additions do not require cache-specific PSDS changes.
-- Do not introduce a new DTO or manually maintain a cache-specific field list.
+## POC 1 – Existing DTO Mapping and Serialization
 
-### 2. Serialization and Deserialization
+- Reuse the existing ProdSbprodDto from cpl-builder-database-model:4.2.6.
+- Use the actual application ModelMapper configuration.
+- Validate mapping from ProdSbprodEntity to ProdSbprodDto and back wherever required by the existing API flow.
+- Create representative test data containing all supported nested relationships.
+- Validate versions, features, account relations, additional attributes, card-design relationships and data-processing fixed-value lookups.
+- Validate circular references between ProdSbprodDto and ProdSbprodVerDto.
+- Test complete serialization and deserialization using the existing Redis ObjectMapper configuration.
+- Evaluate reference-aware Jackson serialization if the existing configuration fails.
+- Do not silently ignore or remove relationships to resolve circular references.
+- Validate lazy-loading behavior with an actual persistence context, including after the persistence context is closed.
+- Identify any N+1 database query issues.
+- Ensure cached and uncached objects have equivalent field coverage.
+- Verify that generic mapping and serialization do not require a cache-specific field list.
+- Ensure future additions to ProdSbprodDto do not require cache-specific PSDS implementation changes.
+- Do not introduce new cache DTOs or envelope classes.
+- Do not modify the shared model repository.
 
-- Analyze RedisConfig.java and the existing Redis serialization mechanism.
-- Identify how the circular reference between ProdSbprodDto and ProdSbprodVerDto can be handled.
-- Search for existing reference-aware serialization patterns within the repository and available dependencies.
-- Prefer existing serialization mechanisms rather than introducing unnecessary custom serializers.
-- Ensure complete DTO round-trip serialization and deserialization without infinite recursion or silently dropping relationships.
-- Ensure any proposed serializer configuration is isolated from unrelated Redis cache consumers.
+## POC 2 – Configurable Physical Redis TTL
 
-### 3. Composite Redis Key
-
-- Confirm that entpProdClsCd and sbprodCd together form the correct unique identity.
-- Verify the identity against the entity, DTO and repository definitions.
-- Propose a collision-safe Redis key structure following existing naming conventions.
-- Ensure Expansion cache entries are isolated from existing Card Product cache entries.
-
-### 4. Existing Individual-Object Caching Reference
-
-- Further analyze CardProductServiceUtil.java from origin/develop-cache.
-- Identify the exact concurrent write mechanism, executor configuration, ID-index structure and combined retrieval logic.
-- Identify the relevant commit IDs, authors, methods and line numbers.
-- Reuse existing implementation patterns wherever appropriate.
-- Do not copy the identified partial-write and incomplete-retrieval issues.
-- Publish the ID index only after successful cache population.
-- Ensure missing individual entries result in repository fallback rather than incomplete responses.
-- Identify how overlapping cache refreshes across multiple application instances can be handled without mixing incomplete datasets.
-
-### 5. Configurable Physical Redis TTL
-
-- Retain the configurable property psds.prod-sbprod-cache.ttl-minutes=60 wherever applicable.
-- The default TTL must be 60 minutes.
+- Reuse the existing property psds.prod-sbprod-cache.ttl-minutes.
+- Retain the default value of 60 minutes in application.yml.
 - Do not hardcode TTL in Java.
-- Investigate the existing Photon dependency and RedisInteractionService.java.
-- Determine whether the existing Photon integration supports a dedicated cache namespace with configurable physical TTL.
-- Identify the supported configuration and API for applying TTL to individual objects.
-- Do not change the existing global 24-hour TTL for unrelated caches.
-- Ensure the ID index and individual object expiration remain consistent.
-- Remove redundant logical TTL handling only after confirming physical TTL works correctly.
+- Validate a dedicated Expansion cache region using the existing Redis cache manager and Photon 4.1.7 integration.
+- Verify RedisCacheConfiguration.entryTtl(Duration) and named cache-region configuration.
+- Verify compatibility with the Photon MetricEnabledCache wrapper.
+- Validate physical Redis TTL for individual cached objects.
+- Validate configurable TTL overrides using a shorter test-specific duration.
+- Verify that expired entries are no longer available.
+- Verify that the existing 24-hour TTL for unrelated caches remains unchanged.
+- Validate expiration consistency between individual entries and the identifier index.
 - Do not introduce a scheduler.
+- Do not change the global Redis TTL.
+- Do not remove the existing logical TTL implementation until physical expiration has been proven.
 
-### 6. Efficient Combined Redis Retrieval
+## POC 3 – Individual-Object Caching and Combined Retrieval
 
-- Investigate whether the existing Photon or Redis dependencies support batch retrieval, multi-get or pipelining.
-- Identify whether these operations are compatible with the existing Redis cluster configuration.
-- Prefer existing supported mechanisms.
-- Avoid sequential N Redis calls wherever possible.
-- If batch retrieval is not supported, propose a bounded concurrent retrieval mechanism and explain the performance trade-offs.
-- Do not introduce unsupported Redis APIs.
+Use the existing reference implementation identified in origin/develop-cache, particularly CardProductServiceUtil.java.
 
-### 7. Filter-Response Cache Removal
+- Reuse the existing bounded concurrency pattern wherever appropriate.
+- Validate CompletableFuture-based concurrent individual-object writes.
+- Use the confirmed composite identity consisting of entpProdClsCd and sbprodCd.
+- Validate collision-safe Redis key generation.
+- Cache individual ProdSbprodDto objects rather than the entire product list.
+- Maintain only the identifier index or minimal metadata required for complete retrieval.
+- Validate combined retrieval of all individual objects.
+- Preserve the original dataset ordering.
+- Compare bounded concurrent GET operations against supported cluster-safe pipelined retrieval, if available.
+- Do not assume arbitrary multi-key MGET is supported across Redis Cluster slots.
+- Avoid concentrating all Expansion cache keys into one Redis Cluster slot without justification.
+- Validate individual write failures.
+- Validate missing and expired cache entries.
+- Validate corrupt cache entries.
+- Validate repository fallback when the cached dataset is incomplete.
+- Validate concurrent cache population from multiple application instances.
+- Evaluate generation-based publication to prevent mixing partially populated datasets.
+- Publish the identifier index or active generation only after all required writes succeed.
+- Ensure a failed or delayed refresh cannot overwrite a newer valid dataset with stale data.
+- Never return an incomplete cached dataset as a successful complete response.
+- Keep the implementation simple and avoid unnecessary abstractions.
 
-I agree with the proposed direction of removing the redundant filtered-response cache, subject to final design confirmation.
+Generation-based publication is a proposed approach, not yet an approved production design. Validate its necessity and compare it with the existing implementation pattern.
 
-- Identify all dependencies on ProdSbprodResponseCacheService.java and its associated custom envelope, mapper and configuration.
-- Confirm whether these can be safely removed.
-- Preserve existing myProductLines, entitlement, filtering, sorting and free-text search behavior.
-- Ensure user-specific restrictions are applied after retrieving shared cached objects.
-- Identify the expected performance impact of removing the filtered-response cache.
+## POC Scope and Restrictions
 
-### 8. Verify Existing Working Tree
+- Create isolated test classes and test-specific configurations only.
+- Do not modify production Java classes or production configuration files.
+- Do not remove existing cache classes yet.
+- Do not modify unrelated functionality.
+- Do not overwrite or revert existing work.
+- Do not introduce new production dependencies without approval.
+- Use synthetic or approved non-sensitive test data.
+- Use existing approved local test infrastructure.
+- Do not connect to production Redis or databases.
+- Do not deploy any changes.
+- Do not commit or push changes.
+- If an integration environment or required dependency is unavailable, clearly report the limitation rather than claiming the test passed.
+- Mock-based tests must not be presented as proof of actual Redis Cluster or physical TTL behavior.
 
-Your analysis states that no source or configuration files were changed. However, the Copilot interface displays 5 files changed, with 170 additions and 35 deletions.
+## Filter-Response Cache
 
-- Run git status and inspect git diff.
-- Identify whether these changes belong to the current analysis, an earlier session or existing work.
-- Do not revert, overwrite or modify existing changes.
-- Clearly report the actual working-tree status.
+The proposed removal set is:
 
-### 9. Expected Output
+- ProdSbprodResponseCacheService.java
+- ProdSbprodFilterCacheEnvelope.java
+- ProdSbprodCacheDto.java
+- ProdSbprodCacheEnvelope.java
+- ProdSbprodCacheMapper.java
 
-Provide a concise technical feasibility report containing:
+Do not remove these classes during the POC phase.
 
-- Confirmed reusable classes and methods.
-- DTO mapping and serialization feasibility.
-- Composite Redis key design.
-- Existing concurrent write mechanism.
-- Efficient retrieval mechanism.
-- Configurable 60-minute physical TTL implementation.
-- Partial-cache-miss handling.
-- Filter-response cache removal impact.
-- Exact classes to remove and modify.
-- Remaining technical blockers.
-- Final implementation sequence.
-- Questions requiring confirmation from Rajesh or Krishna.
+Verify that the proposed replacement can preserve the existing filtering, myProductLines restrictions, entitlement-related behavior, free-text search, sorting and GraphQL response structures.
 
-Provide exact file paths, class names, method names and line numbers wherever available.
+The final removal decision will be made after reviewing the POC results.
 
-Keep the implementation simple and aligned with existing project standards.
+## Expected Output
 
-Do not introduce new DTOs, envelope classes, schedulers or unnecessary APIs.
+After executing the POCs, provide:
 
-Do not modify production source code or configuration files yet. If feasibility cannot be established through inspection, identify the minimal isolated proof-of-concept tests required and wait for my approval.
+1. POC execution summary with PASS, FAIL or BLOCKED status.
+2. Exact test classes and methods created.
+3. Exact commands executed.
+4. Actual number of tests executed, passed, failed and skipped.
+5. DTO mapping and relationship validation results.
+6. Serialization and circular-reference validation results.
+7. Lazy-loading and database-query findings.
+8. Actual Redis TTL validation results.
+9. Confirmation that unrelated cache TTLs remain unchanged.
+10. Concurrent individual-write results.
+11. Combined retrieval and performance comparison.
+12. Partial-cache-miss and failed-write handling results.
+13. Multi-instance consistency findings.
+14. Recommended production implementation approach.
+15. Exact production files that will need modification.
+16. Remaining blockers and questions for Rajesh or Krishna.
+17. Git status and list of files created or modified.
 
-All future deployment and performance validation should target DEV only.
+Provide actual test evidence rather than only theoretical conclusions.
 
-Wait for my approval before proceeding with the complete implementation.
+All future deployment and performance validation must target DEV only.
+
+Stop after completing the POCs and wait for my approval before proceeding with production implementation changes.
