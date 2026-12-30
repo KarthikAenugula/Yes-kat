@@ -1,312 +1,137 @@
+The implementation for CPLCONFIG-38796 is already completed in the current workspace.
 
-# CPLCONFIG-38796 – Technical Analysis and Implementation
+Before we proceed with deployment and raising the PR today, I need a final technical audit.
 
-I'm working on Jira ticket **CPLCONFIG-38796 – Admin & Product Inventory Export: Implement Product Specification Data View**.
+IMPORTANT:
+- Current branch must remain `feature/CPLCONFIG-38796`.
+- Base branch is `dev2-2027-jan`.
+- Do not switch branches.
+- Do not discard existing changes.
+- Do not rewrite the implementation.
+- Do not introduce changes outside Navina's instructions, Rajesh's technical discussion and the Jira description/acceptance criteria.
+- Do not mix CPLCONFIG-38804 caching implementation into this story.
+- Do not add an export button or file-generation functionality because that is outside this story.
 
-I need you to investigate the existing implementation and implement the required changes carefully, following the existing project architecture and the technical instructions provided by Rajesh and Navina.
+### 1. Review all current changes
 
-# 1. IMPORTANT – Git Branch Creation (Mandatory)
+Review all modified files and verify:
+- Every change is required for CPLCONFIG-38796.
+- No unrelated code was modified.
+- No existing CPL functionality was broken.
+- New enums are separate from legacy enums.
+- Existing `admin_inventory_view` behaviour is preserved.
+- Expansion routing is correct in both UI and backend.
 
-I am currently checked out to the `master` branch.
+Provide a file-by-file change summary.
 
-We MUST create the following feature branch from the specified base branch:
+### 2. Verify Rajesh's Expansion and Deposit rules
 
-**Base branch:** `dev2-2027-jan`
-
-**Feature branch:** `feature/CPLCONFIG-38796`
-
-Follow these steps:
-
-1. Fetch the latest remote branch information.
-2. Verify that `dev2-2027-jan` exists locally or remotely.
-3. Check whether `feature/CPLCONFIG-38796` already exists locally or remotely.
-4. Switch to the latest `dev2-2027-jan` branch.
-5. Update it with the latest remote changes.
-6. Create `feature/CPLCONFIG-38796` from `dev2-2027-jan`.
-7. Verify that the new feature branch has the correct base.
-8. Confirm that the currently checked-out branch is `feature/CPLCONFIG-38796`.
-
-Expected Git commands, assuming the remote is `origin`:
-
-```bash
-git fetch origin --prune
-
-git checkout dev2-2027-jan
-
-git pull origin dev2-2027-jan
-
-git checkout -b feature/CPLCONFIG-38796
-
-git branch --show-current
-```
-
-If the base branch is not available locally, check out the remote tracking branch appropriately.
-
-If the feature branch already exists, do not overwrite it or reset it. Inspect its status and existing commits first, and report the findings.
-
-Important:
-- Do not create the feature branch from master.
-- Do not make implementation changes directly on master.
-- All changes must be made exclusively in `feature/CPLCONFIG-38796`.
-- Do not discard any existing uncommitted developer changes.
-- Do not commit, push or merge without my explicit approval.
-
-# 2. Main Jira Requirement
-
-The objective is to implement a Product Specification Data View in Admin Inventory Export.
-
-An authorized admin user should be able to:
-
-- Navigate to Admin Inventory Export.
-- Select the Product Specification data view.
-- View product specification records in a structured table.
-- Filter records using common fields.
-- Sort records.
-- Access paginated results.
-- Retrieve the complete filtered dataset for a separate CSV/Excel export mechanism.
-
-The actual export trigger/button and file generation may be handled in a separate story.
-
-Required columns:
-
-1. Product ID / Card Product ID
-2. SKU / Product Reference
-3. Product Name
-4. Product Type / Product Line
-5. Configuration Code
-6. Product Type Code
-7. Specification Category
-8. Specification Name / Attribute Name
-9. Specification Value / Attribute Value
-10. Effective Start Date
-11. Effective End Date
-12. Status
-13. Last Updated Date
-14. Last Updated By
-
-The implementation must support:
-- Stable column ordering.
-- Consistent data types.
-- Filtering.
-- Sorting.
-- Pagination.
-- Full filtered dataset retrieval independent of the current page.
-
-# 3. Rajesh's Technical Clarification – Expansion Feature Flag
-
-This is one of the most important requirements.
-
-Rajesh explained that UI and backend must select the correct inventory view, API and underlying data source depending on whether the Expansion feature flag is enabled or disabled.
-
-Currently, even when Expansion is disabled, the application appears to select Platform Expansion View. This behaviour needs to be investigated and corrected.
-
-## Scenario A – Expansion ON
-
-Expected behaviour:
-
-- UI detects that Expansion is enabled.
-- Select Platform Expansion View.
-- Invoke the correct Expansion-related API.
-- Backend selects Expansion-specific service logic.
-- Retrieve data from ProdSbprod and its corresponding related tables.
-
-## Scenario B – Expansion OFF
-
-Expected behaviour:
-
-- UI detects that Expansion is disabled.
-- Select the existing Admin Inventory View.
-- Invoke the existing non-Expansion API.
-- Backend selects existing non-Expansion service logic.
-- Retrieve data from Card Product, Card Product Version and their corresponding related tables.
-
-Important:
-
-Both flows may provide similar functionality, but their underlying data sources and view-selection logic must remain separate.
-
-Do not accidentally route the Expansion-disabled scenario through Expansion APIs or ProdSbprod tables.
-
-# 4. UI Investigation and Implementation
-
-Inspect the complete UI flow for:
-
-- Admin Inventory View.
-- Platform Expansion View.
-- Product Specification Data View.
-- Card Design View.
-- Plastics View.
-- Full Inventory View.
-
-Identify:
-
-- Where the Expansion feature flag is read.
-- How the flag value is evaluated.
-- How the inventory view is selected.
-- Which API is called when Expansion is ON.
-- Which API is called when Expansion is OFF.
-- Whether incorrect default conditions are causing Platform Expansion View to be selected when Expansion is disabled.
-- Whether Deposit-specific conditions exist in the UI.
-
-Correct the UI conditions so that the selected view and API are consistent with the feature flag.
-
-Preserve existing UI behaviour for unrelated inventory views.
-
-# 5. Backend Investigation and Implementation
-
-Trace the complete request flow:
-
-Controller → Service → Repository/Mapper → Database.
-
-Identify the exact:
-
-- Controllers and endpoints.
-- Service classes and methods.
-- Repository/Mapper methods.
-- DTOs and response structures.
-- Existing feature flag conditions.
-- Inventory view selection logic.
-- Database queries and table relationships.
-
-Implement the correct conditional routing.
+Confirm from the actual implementation:
 
 Expansion ON:
-- Use ProdSbprod and related tables.
-- Use Expansion-specific APIs and service methods.
+- Card data comes from ProdSbprod.
+- Deposit data comes from ProdSbprod.
+- Correct Platform Expansion View and API are selected.
 
 Expansion OFF:
-- Use Card Product, Card Product Version and related tables.
-- Preserve existing non-Expansion APIs and service methods.
+- Card data comes from Card Product and Card Product Version.
+- Deposit is allowed only when the configured class is not `080`.
+- Correct existing Admin Inventory View and non-Expansion API are selected.
 
-Rajesh specifically suggested reviewing existing controller logic and introducing a separate conditional branch if necessary.
+Verify that the UI and backend follow the same rules.
 
-Do not duplicate existing functionality unnecessarily. Reuse existing implementation patterns wherever appropriate.
+Add or correct tests only if an actual requirement is not satisfied.
 
-# 6. Deposit-Specific Conditions
+### 3. Verify Navina's enum requirements
 
-Rajesh highlighted that Deposit checks already exist in the Expansion implementation.
-
-Investigate all Deposit-related conditions in both UI and backend.
-
-Verify:
-
-- Deposit behaviour when Expansion is ON.
-- Deposit behaviour when Expansion is OFF.
-- Whether Deposit conditions are incorrectly coupled to Expansion.
-- Whether the correct APIs and data sources are selected.
-- Whether existing Deposit functionality is preserved.
-
-Make only the necessary changes to ensure both scenarios work correctly.
-
-# 7. Navina's Specific Instructions – New Enums
-
-Navina explicitly instructed us to create new enums for Product Inventory and Admin Inventory.
-
-Do not reuse existing enums because they are still being used by the old CPL flow.
-
-Required enum values:
-
-**Admin Inventory Export:**
+Confirm the following new enum values exist and are correctly handled:
 
 `PROD_SBPROD_PROD_SPEC_DATA_VIEW`
 
-**Product Inventory Page:**
-
 `PROD_SBPROD_PROD_INV_VIEW`
 
-Add the required `else if` conditions to handle the new view types.
+Verify that old CPL enums and existing flows are not affected.
 
-Before implementing, inspect the existing enum structure and confirm the correct location and naming conventions.
+### 4. Verify Product Specification Data View
 
-Do not modify or break existing CPL enum behaviour.
+Check:
+- All 14 required columns.
+- Product Name and SKU filters.
+- Last Updated Date sorting.
+- Pagination.
+- Full filtered dataset retrieval using `all=true`.
+- Stable column ordering.
+- No-data and error states.
+- Unauthorized-access handling.
+- Backend endpoint and OpenAPI documentation.
 
-Also investigate how these new enum values interact with the Expansion feature flag and Product Specification Data View. Do not assume enum selection and Expansion view selection are identical.
+### 5. Investigate outstanding gaps
 
-# 8. Reference Repository – Product Specification Processing Service
+A. Effective End Date:
+Copilot previously reported that the legacy Card Product model does not contain an end-date field.
 
-Navina shared the `product-specification-processing-service` repository as a reference.
+Inspect the related Card Product Version and configuration tables to determine whether the correct source field exists. Do not invent values or introduce an unnecessary schema change.
 
-Inspect it and understand:
+B. Filtering and pagination:
+The current implementation reportedly loads all records and performs filtering, sorting and pagination in memory.
 
-- Existing product specification data retrieval.
-- DTOs and data models.
-- API and service implementation.
-- Database relationships.
-- Existing mapping and transformation logic.
+Check whether this is acceptable for the expected inventory volume and existing architecture. If an existing database-level pagination pattern is available, evaluate whether it can be reused without expanding the story unnecessarily.
 
-Reuse applicable patterns and existing project components where appropriate.
+C. Authorization:
+Verify the endpoint role restrictions for `CPLAD` and `CPLEX`. Identify whether ADFS role mapping and gateway routing are configured in the actual application.
 
-Do not blindly copy code or introduce unnecessary new DTOs, services or repository methods.
+Do not claim environment-level verification unless it has been performed.
 
-If the reference repository is not available, report that clearly instead of assuming its implementation.
+D. Testing:
+- Backend Maven tests.
+- Affected UI tests.
+- UI TypeScript validation.
+- Relevant lint checks.
+- Regression tests.
 
-# 9. Required Acceptance Criteria and Validation
+Clearly distinguish existing unrelated errors from errors introduced by this implementation.
 
-Implement and validate the following scenarios:
+### 6. Fix only confirmed requirement gaps
 
-1. Expansion ON + Admin Inventory.
-2. Expansion OFF + Admin Inventory.
-3. Expansion ON + Deposit.
-4. Expansion OFF + Deposit.
-5. Correct API invocation for each scenario.
-6. Correct inventory view selection.
-7. Correct database/data source selection.
-8. Product Specification Data View displays all required fields.
-9. Filtering works correctly.
-10. Sorting works correctly.
-11. Pagination works correctly.
-12. Full filtered dataset is retrievable independently of the current page.
-13. Unauthorized users cannot access the view.
-14. Existing Card Product functionality continues to work.
-15. Existing CPL inventory views are not impacted.
+Make only changes that are necessary to satisfy:
+- Navina's instructions.
+- Rajesh's instructions.
+- Jira description.
+- Jira acceptance criteria.
 
-Add or update unit and integration tests using the project's existing testing conventions.
+Do not perform unrelated formatting or refactoring.
 
-# 10. Implementation Safety
+### 7. Final Git verification
 
-- Follow existing coding standards and architecture.
-- Keep changes limited to CPLCONFIG-38796.
-- Make all changes on `feature/CPLCONFIG-38796`.
-- Do not modify unrelated modules.
-- Do not introduce unnecessary dependencies.
-- Do not change existing APIs unless required.
-- Preserve backward compatibility.
-- Avoid duplicate service or repository logic.
-- Do not introduce cache implementation as part of this ticket.
-- Do not mix this ticket with CPLCONFIG-38804.
+Run and report:
 
-CPLCONFIG-38804 is a separate Expansion Redis caching story.
+`git branch --show-current`
 
-# 11. Rajesh's Verification Requirement
+`git status --short`
 
-Both cache-related and export-related changes require Rajesh's verification before merging.
+`git diff --check`
 
-For this ticket, ensure the export and Expansion routing changes are ready for Rajesh's technical review.
+`git diff --stat`
 
-Do not claim Rajesh has approved the implementation unless confirmation is actually received.
+Review the complete diff and identify any unexpected changes.
 
-# 12. Final Deliverables
+Do not commit, push or merge.
 
-After implementation, provide:
+### 8. Final report
 
-1. Confirmed base branch: `dev2-2027-jan`.
-2. Confirmation that the feature branch is `feature/CPLCONFIG-38796`.
-3. List of modified files.
-4. Explanation of each change.
-5. Before-and-after conditional logic.
-6. UI and backend routing explanation.
-7. Deposit-specific changes.
-8. Data source selection explanation.
-9. New enum implementation.
-10. Unit and integration test results.
-11. Remaining issues or dependencies.
-12. Rajesh review requirements.
+Provide:
 
-Do not commit, push or merge without my explicit approval.
+1. Confirmed implementation scope.
+2. File-by-file changes.
+3. Expansion ON/OFF verification.
+4. Deposit ON/OFF verification.
+5. New enum verification.
+6. Product Specification table verification.
+7. Effective End Date findings.
+8. Pagination/performance findings.
+9. Authorization and gateway status.
+10. Test results.
+11. Remaining blockers.
+12. Whether the implementation is ready for DEV deployment and PR review.
 
-## Final Objective
-
-Correct Expansion ON/OFF routing at both UI and backend levels while implementing the Product Specification Data View and preserving existing CPL functionality.
-
-The implementation must follow Rajesh's technical clarification and Navina's instructions.
-
-Start by creating the feature branch `feature/CPLCONFIG-38796` from `dev2-2027-jan`, verify the branch, and then investigate and implement the required changes.
+Do not report something as verified unless there is actual code or test evidence.
