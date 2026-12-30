@@ -1,35 +1,36 @@
-We have completed the implementation for CPLCONFIG-38796. Before accepting the proposed changes, perform one final independent verification.
+Continue working on CPLCONFIG-38796.
 
-Do not make any additional code changes yet.
+The independent verification identified one outstanding technical blocker in `inventoryExportApi.ts`.
 
-Please verify the following:
+Please fix this issue carefully:
 
-1. Confirm all three repositories are on `feature/CPLCONFIG-38796`, created from the intended `dev2-2027-jan` base. Verify the actual Git branch and commit ancestry.
+1. Inspect the existing API gateway URL construction patterns in the other API calls in this repository.
+2. Compare how existing multi-parameter requests pass parameters through `apipath`.
+3. Update `getProductSpecificationDataView` to follow the established gateway convention correctly.
+4. Ensure all parameters are passed correctly:
+   - page
+   - size
+   - filters
+   - sort
+   - isDeposit
+   - all
+5. Properly encode individual parameter values without double encoding or breaking the gateway URL.
+6. Update `inventoryExportApi.test.ts` to validate the actual URL construction and all query parameters.
+7. Add tests covering pagination, filters, deposit requests, and all=true.
+8. Verify that the backend receives the expected parameters.
 
-2. Verify the complete Expansion ON/OFF and Deposit ON/OFF combinations against Rajesh's requirements.
+Important restrictions:
+- Do not change the expansion/deposit business logic.
+- Do not modify unrelated files.
+- Do not introduce new DTOs or unnecessary abstractions.
+- Preserve the existing implementation and Rajesh's agreed rules.
+- Do not commit, push, merge or switch branches.
 
-3. Check whether the Product Specification API gateway route exists and identify the exact configuration required if missing.
+After the fix:
+- Run the relevant UI tests.
+- Run the backend tests if applicable.
+- Check the complete Git diff.
+- Confirm no unrelated changes were introduced.
+- Report exactly which files changed and the test results.
 
-4. Verify the backend authorization annotations and identify how ADFS roles map to CPLAD and CPLEX authorities.
-
-5. Verify that the 14 table columns, filtering, sorting, pagination and `all=true` functionality work correctly.
-
-6. Confirm whether any of the 267 existing TypeScript errors were introduced by our changes. Compare against the baseline.
-
-7. Reconfirm backend and UI test results.
-
-8. Identify any accidental changes, unrelated formatting changes, missing files or modifications outside the Jira scope.
-
-9. Confirm the Product Specification export behaviour and Card Product End Date decisions that require Rajesh/Navina approval.
-
-10. Confirm that CPLCONFIG-38804 cache implementation has not been modified or mixed into this story.
-
-Final output:
-
-- Verified completed items.
-- Outstanding technical blockers.
-- Decisions required from Rajesh/Navina.
-- Exact files requiring changes, if any.
-- Final recommendation: Ready for DEV validation / Ready for PR / Not ready.
-
-Do not commit, push, merge, switch branches or accept the proposed changes. Do not invent missing configuration or business rules.
+Do not mark the story PR-ready until the API URL issue is resolved and the remaining DEV-only authorization and gateway checks are clearly documented.
