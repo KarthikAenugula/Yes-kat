@@ -1,30 +1,40 @@
-We have completed the initial POC remediation for CPLCONFIG-38804. The focused Redis and DTO tests now pass (16/16), and the H2-only test has been removed.
+Based on your completed assessment for CPLCONFIG-38804, proceed with the next implementation analysis.
 
-Now proceed with a detailed assessment of the remaining validation gaps.
+Our priority is to complete the existing Expansion cache implementation with minimal changes and prepare it for DEV deployment.
 
-Important constraints:
-- Do NOT introduce H2 or any new database/testing infrastructure.
-- Do NOT add new dependencies.
-- Do NOT modify unrelated Redis caches or existing application behavior.
-- Reuse existing project configurations, DTOs, repositories, services and testing patterns.
-- Do not replace existing architecture with a new design.
+Strict requirements:
 
-Tasks:
-1. Inspect the existing persistence and lazy-loading implementation.
-2. Identify how persistence behavior can be validated using existing project infrastructure.
-3. Investigate whether SQL query count and N+1 behavior can be verified using existing tests or configurations.
-4. Review the Redis implementation for serialization, TTL, fallback, write completion and concurrent access.
-5. Identify any production implementation changes genuinely required.
-6. Check compatibility with the existing Spring Boot, Spring Data Redis and Redis configuration.
-7. Provide a clear list of files that need modification and explain why.
+1. Do not introduce H2, new databases, new dependencies or testing infrastructure.
+2. Do not modify unrelated Redis caches or shared cache behavior.
+3. Do not change existing GraphQL response behavior.
+4. Reuse existing DTOs, repositories, services and configurations.
+5. Keep all changes isolated to the Expansion cache implementation.
+6. Do not remove existing response-cache functionality.
+7. Do not change the shared 24-hour Redis TTL default.
 
-Do not make production code changes yet.
+Investigate and determine:
 
-First provide:
-- Current implementation assessment.
-- Remaining blockers.
-- Exact proposed changes.
-- Existing tests that can validate the changes.
-- Deployment risks.
+A. GraphQL parity:
+Ensure the cached response preserves the same selectable relationships and fields as the existing database response. Identify the minimum changes required.
 
-Preserve the current working implementation and avoid unnecessary changes.
+B. Redis expiry:
+Determine how to implement the required 60-minute physical TTL specifically for the Expansion cache without affecting other caches.
+
+C. Write completion:
+Verify whether the existing production write operation waits for Redis write completion. If not, identify the smallest safe correction.
+
+D. Persistence:
+Use existing project tests and configurations. Do not connect to DEV databases or modify database fixtures without explicit approval.
+
+E. Regression:
+Identify the existing tests that must pass to confirm no regression.
+
+First inspect the actual acceptance criteria and existing implementation. Do not assume requirements that are not documented.
+
+Provide:
+- Exact files requiring changes.
+- Minimum implementation changes.
+- Existing test cases to execute.
+- Any decisions requiring team approval.
+
+Do not commit, push or deploy yet. Preserve existing working changes.
