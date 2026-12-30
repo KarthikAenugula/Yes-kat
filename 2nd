@@ -1,137 +1,35 @@
-The implementation for CPLCONFIG-38796 is already completed in the current workspace.
+We have completed the implementation for CPLCONFIG-38796. Before accepting the proposed changes, perform one final independent verification.
 
-Before we proceed with deployment and raising the PR today, I need a final technical audit.
+Do not make any additional code changes yet.
 
-IMPORTANT:
-- Current branch must remain `feature/CPLCONFIG-38796`.
-- Base branch is `dev2-2027-jan`.
-- Do not switch branches.
-- Do not discard existing changes.
-- Do not rewrite the implementation.
-- Do not introduce changes outside Navina's instructions, Rajesh's technical discussion and the Jira description/acceptance criteria.
-- Do not mix CPLCONFIG-38804 caching implementation into this story.
-- Do not add an export button or file-generation functionality because that is outside this story.
+Please verify the following:
 
-### 1. Review all current changes
+1. Confirm all three repositories are on `feature/CPLCONFIG-38796`, created from the intended `dev2-2027-jan` base. Verify the actual Git branch and commit ancestry.
 
-Review all modified files and verify:
-- Every change is required for CPLCONFIG-38796.
-- No unrelated code was modified.
-- No existing CPL functionality was broken.
-- New enums are separate from legacy enums.
-- Existing `admin_inventory_view` behaviour is preserved.
-- Expansion routing is correct in both UI and backend.
+2. Verify the complete Expansion ON/OFF and Deposit ON/OFF combinations against Rajesh's requirements.
 
-Provide a file-by-file change summary.
+3. Check whether the Product Specification API gateway route exists and identify the exact configuration required if missing.
 
-### 2. Verify Rajesh's Expansion and Deposit rules
+4. Verify the backend authorization annotations and identify how ADFS roles map to CPLAD and CPLEX authorities.
 
-Confirm from the actual implementation:
+5. Verify that the 14 table columns, filtering, sorting, pagination and `all=true` functionality work correctly.
 
-Expansion ON:
-- Card data comes from ProdSbprod.
-- Deposit data comes from ProdSbprod.
-- Correct Platform Expansion View and API are selected.
+6. Confirm whether any of the 267 existing TypeScript errors were introduced by our changes. Compare against the baseline.
 
-Expansion OFF:
-- Card data comes from Card Product and Card Product Version.
-- Deposit is allowed only when the configured class is not `080`.
-- Correct existing Admin Inventory View and non-Expansion API are selected.
+7. Reconfirm backend and UI test results.
 
-Verify that the UI and backend follow the same rules.
+8. Identify any accidental changes, unrelated formatting changes, missing files or modifications outside the Jira scope.
 
-Add or correct tests only if an actual requirement is not satisfied.
+9. Confirm the Product Specification export behaviour and Card Product End Date decisions that require Rajesh/Navina approval.
 
-### 3. Verify Navina's enum requirements
+10. Confirm that CPLCONFIG-38804 cache implementation has not been modified or mixed into this story.
 
-Confirm the following new enum values exist and are correctly handled:
+Final output:
 
-`PROD_SBPROD_PROD_SPEC_DATA_VIEW`
+- Verified completed items.
+- Outstanding technical blockers.
+- Decisions required from Rajesh/Navina.
+- Exact files requiring changes, if any.
+- Final recommendation: Ready for DEV validation / Ready for PR / Not ready.
 
-`PROD_SBPROD_PROD_INV_VIEW`
-
-Verify that old CPL enums and existing flows are not affected.
-
-### 4. Verify Product Specification Data View
-
-Check:
-- All 14 required columns.
-- Product Name and SKU filters.
-- Last Updated Date sorting.
-- Pagination.
-- Full filtered dataset retrieval using `all=true`.
-- Stable column ordering.
-- No-data and error states.
-- Unauthorized-access handling.
-- Backend endpoint and OpenAPI documentation.
-
-### 5. Investigate outstanding gaps
-
-A. Effective End Date:
-Copilot previously reported that the legacy Card Product model does not contain an end-date field.
-
-Inspect the related Card Product Version and configuration tables to determine whether the correct source field exists. Do not invent values or introduce an unnecessary schema change.
-
-B. Filtering and pagination:
-The current implementation reportedly loads all records and performs filtering, sorting and pagination in memory.
-
-Check whether this is acceptable for the expected inventory volume and existing architecture. If an existing database-level pagination pattern is available, evaluate whether it can be reused without expanding the story unnecessarily.
-
-C. Authorization:
-Verify the endpoint role restrictions for `CPLAD` and `CPLEX`. Identify whether ADFS role mapping and gateway routing are configured in the actual application.
-
-Do not claim environment-level verification unless it has been performed.
-
-D. Testing:
-- Backend Maven tests.
-- Affected UI tests.
-- UI TypeScript validation.
-- Relevant lint checks.
-- Regression tests.
-
-Clearly distinguish existing unrelated errors from errors introduced by this implementation.
-
-### 6. Fix only confirmed requirement gaps
-
-Make only changes that are necessary to satisfy:
-- Navina's instructions.
-- Rajesh's instructions.
-- Jira description.
-- Jira acceptance criteria.
-
-Do not perform unrelated formatting or refactoring.
-
-### 7. Final Git verification
-
-Run and report:
-
-`git branch --show-current`
-
-`git status --short`
-
-`git diff --check`
-
-`git diff --stat`
-
-Review the complete diff and identify any unexpected changes.
-
-Do not commit, push or merge.
-
-### 8. Final report
-
-Provide:
-
-1. Confirmed implementation scope.
-2. File-by-file changes.
-3. Expansion ON/OFF verification.
-4. Deposit ON/OFF verification.
-5. New enum verification.
-6. Product Specification table verification.
-7. Effective End Date findings.
-8. Pagination/performance findings.
-9. Authorization and gateway status.
-10. Test results.
-11. Remaining blockers.
-12. Whether the implementation is ready for DEV deployment and PR review.
-
-Do not report something as verified unless there is actual code or test evidence.
+Do not commit, push, merge, switch branches or accept the proposed changes. Do not invent missing configuration or business rules.
