@@ -1,43 +1,39 @@
-We are currently in the development and implementation review stage for CPLCONFIG-38804. DEV deployment and environment-level validation will happen only after the implementation is completed and reviewed.
+Continue working on CPLCONFIG-38804 from the current implementation. Do not restart the implementation or rewrite already completed changes.
 
-Please revisit the current implementation based on Rajesh's technical guidance.
+Our current objective is to complete development and prepare the changes for DEV deployment.
 
-**1. DTO and Envelope Classes**
-- Reuse the existing ProdSbprodDto from the lifecycle model repository.
-- Do not introduce new custom DTO, envelope.java or filtercacheenvelope.java classes.
-- Review ProdSbprodCacheEnvelope.java and ProdSbprodFilterCacheEnvelope.java.
-- If these are newly introduced wrappers that duplicate existing structures, refactor to reuse the existing DTO and response structures.
-- Check all references before removing any classes.
-- Reuse the existing ModelMapper configuration.
+Follow Rajesh's technical guidance strictly:
 
-**2. Cache Implementation**
-- Maintain a dedicated Expansion cache.
-- Keep the existing shared cache behaviour unchanged.
-- Use the existing 60-minute TTL property for the Expansion cache.
-- Ensure cache reads, writes and fallback behaviour work correctly.
-- Preserve existing API and GraphQL response structures.
+1. Reuse the existing ProdSbprodDto from the lifecycle model.
+2. Reuse the existing ModelMapper configuration.
+3. Do not introduce any new DTO, envelope or duplicate model classes.
+4. Keep the dedicated Expansion Redis cache with its configured physical TTL and synchronous writes.
+5. Do not modify the existing shared Redis cache configuration or its 24-hour TTL.
+6. Do not introduce scheduler functionality unless explicitly requested.
 
-**3. Fix Identified Issues**
-- Investigate the null-versus-empty collection response compatibility issue.
-- Verify serialization and deserialization using the existing DTO.
-- Avoid unrelated production code changes.
-- Do not introduce new dependencies or infrastructure.
+Before considering development complete:
 
-**4. Testing at This Stage**
-- Run relevant local Maven tests.
-- Verify cache hit, cache miss, cache write and fallback scenarios.
-- Verify DTO mapping and serialization.
-- Check existing regression tests.
-- Report any scenarios that cannot be verified locally.
+- Verify all deleted DTO and envelope classes have no remaining production-code references.
+- Verify dataset and response cache hit, miss, write and fallback behaviour.
+- Verify null-versus-empty collection handling and ensure GraphQL response compatibility.
+- Check product versions, additional attributes, account relations, fixed-value lookups and card-design relationships.
+- Review the implementation for unnecessary or unrelated changes.
+- Run relevant unit tests, regression tests and the full Maven build.
 
-**5. Scope Restrictions**
-- Do not deploy to DEV.
-- Do not connect to DEV Redis or databases.
-- Do not claim DEV validation or environment-level verification.
-- Do not commit or push changes.
-- Scheduler implementation is not part of the current minimum cache implementation unless separately confirmed by the stakeholders.
+**Our execution sequence:**
 
-**Expected output:**
-Provide the list of changes made, files modified/deleted, local test results, remaining issues and items that must be validated after DEV deployment.
+1. Complete implementation.
+2. Resolve any remaining technical issues.
+3. Complete local testing.
+4. Confirm readiness for DEV deployment.
+5. Deploy to DEV only after the implementation is ready.
+6. Perform actual DEV validation for Redis connectivity, cache hit/miss, TTL expiration, GraphQL response consistency and application logs.
+7. Once DEV validation is successful, proceed with PR and code review.
 
-Keep the implementation aligned with Rajesh's guidance and the existing project architecture.
+Important:
+- We are still in development.
+- Do not claim DEV deployment or environment-level validation has happened.
+- Do not commit, push, raise a PR or initiate code review at this stage.
+- Do not modify files unnecessarily if the existing implementation already satisfies the requirements.
+
+First inspect the current implementation and identify only the remaining work. Then proceed with the required fixes and local validation.
