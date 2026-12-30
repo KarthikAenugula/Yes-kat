@@ -1,63 +1,26 @@
-We have completed the technical assessment for CPLCONFIG-38804. Now proceed with the minimum required implementation.
+The initial implementation and Maven build are complete.
 
-Follow these strict instructions:
+Before we proceed with DEV deployment, perform a strict final code review of the current changes.
 
-1. Do not introduce H2, new dependencies, new databases, or new testing infrastructure.
-2. Do not create new DTOs, envelopes, or unnecessary classes.
-3. Reuse existing DTOs, ModelMapper, services and configurations.
-4. Do not modify unrelated Redis caches.
-5. Do not change the shared 24-hour Redis TTL default.
-6. Use the existing Expansion-specific 60-minute configuration property.
-7. Preserve existing API responses and backward compatibility.
-8. Do not introduce unnecessary architectural changes.
+Do not modify any files during this review.
 
-Implementation tasks:
+1. Review the complete Git diff of all 14 tracked modified files.
+2. Explain why each file was changed and whether the change is essential for CPLCONFIG-38804.
+3. Verify that the deleted ProdSbprodCacheDto has no remaining references or impact on existing functionality.
+4. Verify that the new Expansion cache manager uses the correct Redis cache name, serializer, TTL configuration and synchronous write behavior.
+5. Confirm that the existing shared Redis manager and other cache implementations remain unchanged.
+6. Verify that existing API responses and GraphQL behavior are backward compatible.
+7. Check whether any existing production configuration or unrelated functionality was changed.
+8. Verify that no H2, new dependency, database or testing infrastructure was introduced.
+9. Identify any missing test coverage, particularly Redis Cluster compatibility and actual physical TTL expiration.
+10. Review the Jira scheduler acceptance criterion and clearly explain what remains pending.
 
-A. GRAPHQL / DTO MAPPING
-- Correct the Expansion cache mapping using existing shared DTOs.
-- Preserve the existing data relationships and fields.
-- Verify database response versus dataset-cache response versus response-cache response.
-- Avoid manually maintaining duplicate field lists.
+Finally provide:
+- Complete list of modified files and reasons.
+- Any unnecessary changes that should be reverted.
+- Any potential regression risks.
+- Whether the implementation is safe to proceed to DEV deployment.
+- Exact remaining blockers.
 
-B. REDIS TTL
-- Configure physical 60-minute expiry specifically for Expansion.
-- Keep all other Redis cache behavior unchanged.
-- Verify actual expiration rather than only logical timestamp checks.
-
-C. REDIS WRITE
-- Ensure Expansion cache writes are completed before reporting success.
-- Do not modify the shared Redis writer if it affects other services.
-- Keep the correction isolated to the Expansion cache manager.
-
-D. SCHEDULER
-- Inspect the existing project for reusable scheduling infrastructure.
-- Do not invent cadence, concurrency, retry settings or ownership.
-- Do not introduce a new scheduler implementation without confirmation of these settings.
-- Clearly identify this as a pending acceptance criterion if confirmation is unavailable.
-
-E. TESTING
-- Reuse existing test classes and project infrastructure.
-- Add only focused test cases to existing test classes where necessary.
-- Do not introduce H2 or any new test framework.
-- Validate DTO mapping, cache hit/miss, physical TTL, write completion and backward compatibility.
-- Run the existing focused regression suite.
-
-F. FINAL VERIFICATION
-- Run Maven tests.
-- Run Maven package/build.
-- Review all modified files and Git diff.
-- Confirm no unrelated files or configurations were changed.
-- Report exact test results and any remaining blockers.
-
-Important:
-Implement the cache changes now. Do not commit, push or deploy yet.
-
-At the end provide:
-1. Files modified.
-2. Changes implemented.
-3. Tests executed and results.
-4. Scheduler status.
-5. Build status.
-6. Remaining blockers for DEV deployment.
-
-Keep the implementation minimal and consistent with the existing project architecture.
+Do not commit, push or deploy anything.
+Do not introduce new classes or architectural changes during this review.
