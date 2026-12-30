@@ -1,39 +1,39 @@
-Continue working on CPLCONFIG-38804 from the current implementation. Do not restart the implementation or rewrite already completed changes.
+We are working on CPLCONFIG-38804 (Expansion Redis Cache).
 
-Our current objective is to complete development and prepare the changes for DEV deployment.
+Rajesh has shared an existing repository as a reference for the Redis caching implementation. I want you to review that reference implementation and compare it with our current implementation.
 
-Follow Rajesh's technical guidance strictly:
+**Important instructions:**
 
-1. Reuse the existing ProdSbprodDto from the lifecycle model.
-2. Reuse the existing ModelMapper configuration.
-3. Do not introduce any new DTO, envelope or duplicate model classes.
-4. Keep the dedicated Expansion Redis cache with its configured physical TTL and synchronous writes.
-5. Do not modify the existing shared Redis cache configuration or its 24-hour TTL.
-6. Do not introduce scheduler functionality unless explicitly requested.
+1. First inspect the reference repository and identify the existing Redis caching patterns, utility classes, configuration, serialization, TTL handling, cache read/write operations and error handling.
+2. Pay particular attention to the existing Card Product caching implementation, including `CardProductServiceUtil.java`, `RedisConfig`, `RedisInteractionService` and related classes.
+3. Compare those patterns with our current CPLCONFIG-38804 implementation.
+4. Verify whether we have followed Rajesh's guidance:
+   - Reuse the existing `ProdSbprodDto` from the Lifecycle Model.
+   - Reuse the existing ModelMapper configuration.
+   - Do not introduce custom DTO or envelope classes.
+   - Cache individual objects using their IDs and combine them when reading.
+   - Keep Expansion caching isolated from the existing shared Redis cache.
+   - Maintain the configured 60-minute Expansion TTL.
+   - Do not introduce a scheduler at this stage.
+5. Identify any missing implementation, unnecessary changes, or deviations from the reference repository.
+6. Check whether our current implementation is compatible with the existing application architecture.
 
-Before considering development complete:
+**Important constraints:**
 
-- Verify all deleted DTO and envelope classes have no remaining production-code references.
-- Verify dataset and response cache hit, miss, write and fallback behaviour.
-- Verify null-versus-empty collection handling and ensure GraphQL response compatibility.
-- Check product versions, additional attributes, account relations, fixed-value lookups and card-design relationships.
-- Review the implementation for unnecessary or unrelated changes.
-- Run relevant unit tests, regression tests and the full Maven build.
+- Do not restart or rewrite the implementation.
+- Do not blindly copy the reference repository's implementation.
+- Do not introduce a scheduler or additional dependencies.
+- Do not modify any files yet.
+- Do not perform DEV deployment.
+- Do not commit, push or raise a PR.
 
-**Our execution sequence:**
+**Expected output:**
 
-1. Complete implementation.
-2. Resolve any remaining technical issues.
-3. Complete local testing.
-4. Confirm readiness for DEV deployment.
-5. Deploy to DEV only after the implementation is ready.
-6. Perform actual DEV validation for Redis connectivity, cache hit/miss, TTL expiration, GraphQL response consistency and application logs.
-7. Once DEV validation is successful, proceed with PR and code review.
+Provide a comparison report with:
+1. Reference implementation details.
+2. Current implementation details.
+3. Differences and potential issues.
+4. Recommended corrections, if any.
+5. Final assessment of whether our implementation is ready for DEV deployment.
 
-Important:
-- We are still in development.
-- Do not claim DEV deployment or environment-level validation has happened.
-- Do not commit, push, raise a PR or initiate code review at this stage.
-- Do not modify files unnecessarily if the existing implementation already satisfies the requirements.
-
-First inspect the current implementation and identify only the remaining work. Then proceed with the required fixes and local validation.
+We are currently in the development stage. DEV deployment and environment-level validation will happen after this review and any required corrections.
