@@ -1,10 +1,15 @@
-Rajesh has already confirmed the individual-object caching approach. Please align the current implementation with his instructions.
+Based on the completed implementation and DEV2 validation, prepare CPLCONFIG-38796 for PR creation.
 
-- Store each ProdSbprodDto individually using its ID as the Redis key.
-- Retrieve the required objects and combine them during reads.
-- Remove the full-list storage under PROD_SBPROD_LIST.
-- Reuse the existing lifecycle model DTO.
-- Retain the existing 60-minute configurable TTL.
-- No scheduled refresh.
+Before raising the PR:
 
-Please review the implementation and tests to ensure there are no deviations from Rajesh's confirmed design. Don't introduce any new DTOs or unnecessary changes.
+1. Verify the latest changes across all three repositories.
+2. Review the complete Git diff and ensure no unrelated changes are included.
+3. Verify that temporary DEV2 deployment-trigger commits are identified and documented. Do not accidentally remove functional changes.
+4. Confirm the correct target branch is dev2-2027-JAN.
+5. Prepare a clear PR description covering implementation, Expansion ON/OFF behavior, authorization changes, testing results and DEV2 validation.
+6. Clearly document that Expansion OFF is pending DEV2 validation because the shared database flag needs to be changed.
+7. Include the outstanding questions for Rajesh/Navina.
+
+Do not merge the PR. Do not silently discard or revert any functional changes.
+
+Report the final source branch, target branch, repository-wise changes and any remaining blockers before creating the PR.
