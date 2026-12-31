@@ -1,76 +1,49 @@
-Continue working on **CPLCONFIG-38796** using your previous analysis and the current workspace changes.
+Before making any further code changes, perform a final requirement traceability review for CPLCONFIG-38796.
 
-I want you to move towards completing this Jira story. Do not repeat the analysis from scratch.
+You have already completed the backend validation and reported 835 passing tests. Do not repeat the same analysis or modify production code.
 
-**Important: Follow the already-confirmed decisions from Rajesh and Navina. Do not reopen or change these requirements.**
+I want you to investigate ONLY the remaining unresolved items.
 
-1. Expansion ON:
-   - Use ProdSbprod for cards and deposits.
-2. Expansion OFF:
-   - Use CardProd and CardProdVer for cards.
-   - Use the legacy Admin Inventory View routing.
-3. Deposit eligibility:
-   - Expansion ON follows ProdSbprod rules.
-   - Expansion OFF allows deposits only when the class is not 880.
-4. Keep the new enums separate from legacy enums and CPLCONFIG-38804.
-5. Maintain the agreed separation of Expansion and legacy functionality.
+1. CLASS 080 vs 880:
+   - Search the original Jira description, acceptance criteria, comments and existing implementation.
+   - Compare the exact deposit eligibility requirement with the code.
+   - Do not assume either value is correct.
+   - Provide evidence and identify the source of truth.
 
-**Step 1 – Investigate remaining gaps**
+2. Product Inventory UI:
+   - Search all available repositories and references for PROD_SBPROD_PROD_INV_VIEW.
+   - Identify the expected consumer, application and API integration.
+   - Clearly distinguish missing implementation from a dependency on another repository or team.
 
-Investigate the following without modifying code:
+3. Product Specification table:
+   - Review the Jira acceptance criteria and existing XLSX functionality.
+   - Determine whether the table replaces the XLSX download or whether both are required.
+   - Do not implement either assumption without evidence.
 
-- Search all available repositories for Product Inventory UI integration, not just the Admin UI repository.
-- Check whether `PROD_SBPROD_PROD_INV_VIEW` has an existing consumer.
-- Verify whether Product Specification table and export functionality belong to this Jira story or separate work.
-- Investigate why Expansion OFF returns legacy data in the table path but an empty response in the export path.
-- Check whether the existing implementation matches the Jira acceptance criteria.
+4. Card Product End Date:
+   - Trace the existing data model, DTOs, database fields and API responses.
+   - Identify the correct End Date source.
 
-**Step 2 – Validate implementation**
+5. Card SKU:
+   - Trace existing card data mappings.
+   - Determine whether SKU and Product ID are equivalent or separate fields.
+   - Identify the correct field expected by the UI.
 
-Review all 24 changed files and verify:
+6. Expansion OFF export:
+   - Explain why the legacy table returns data while the new export enum returns an empty response.
+   - Compare this behavior with Rajesh's approved routing design and Jira scope.
+   - Do not change the routing.
 
-- Enum definitions and consumers.
-- Controller and service routing.
-- Expansion ON/OFF conditions.
-- Deposit eligibility and class 880 restrictions.
-- Table filtering, sorting and pagination.
-- Full dataset export.
-- Legacy routing and backward compatibility.
-- Unit tests and missing integration tests.
+For every item provide:
+- Jira requirement or exact source evidence.
+- Relevant repository, class and method.
+- Current implementation behavior.
+- Whether the item is already covered, a genuine defect, a dependency or requires confirmation.
 
-Do not assume that existing unit tests prove end-to-end functionality.
+IMPORTANT:
+- Do not ask Rajesh or Navina questions that were already answered.
+- Do not modify any code.
+- Do not create additional tests.
+- Do not commit, push or discard existing changes.
 
-**Step 3 – Close confirmed gaps**
-
-After completing the investigation:
-
-- Fix only confirmed defects within CPLCONFIG-38796 scope.
-- Do not implement functionality belonging to another Jira story.
-- Do not introduce duplicate enums, DTOs, services or business rules.
-- Reuse existing project patterns and utilities.
-- Do not change already-approved business requirements.
-- Add appropriate unit tests for every code change.
-
-If a requirement is ambiguous, do not guess or implement an assumption. Report it separately for confirmation from Rajesh or Navina.
-
-**Step 4 – Final validation**
-
-Run the relevant tests and builds for the affected repositories.
-
-Report:
-1. Files changed and reasons.
-2. Requirements completed.
-3. Defects fixed.
-4. Tests executed and results.
-5. Remaining UI integration dependencies.
-6. Remaining DEV gateway, ADFS and performance validation.
-7. Any clarification still required from Rajesh or Navina.
-
-**Important restrictions:**
-- Do not commit or push anything.
-- Do not overwrite unrelated changes.
-- Preserve existing working changes.
-- Show the complete Git diff summary.
-- Clearly distinguish implemented, tested, pending and blocked requirements.
-
-My objective is to complete CPLCONFIG-38796 correctly without introducing unnecessary changes or deviating from Rajesh's and Navina's approved requirements.
+Finish with a concise list of ONLY the questions that genuinely require confirmation from Rajesh or Navina.
