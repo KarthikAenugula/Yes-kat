@@ -1,36 +1,30 @@
-Continue working on CPLCONFIG-38796.
+We need to verify the backend enum requirements for CPLCONFIG-38796.
 
-The independent verification identified one outstanding technical blocker in `inventoryExportApi.ts`.
+Navina explicitly requested two separate backend enum values:
 
-Please fix this issue carefully:
+1. PROD_SBPROD_PROD_SPEC_DATA_VIEW – Admin Inventory Export / Product Specification Data View.
+2. PROD_SBPROD_PROD_INV_VIEW – Product Inventory Page.
 
-1. Inspect the existing API gateway URL construction patterns in the other API calls in this repository.
-2. Compare how existing multi-parameter requests pass parameters through `apipath`.
-3. Update `getProductSpecificationDataView` to follow the established gateway convention correctly.
-4. Ensure all parameters are passed correctly:
-   - page
-   - size
-   - filters
-   - sort
-   - isDeposit
-   - all
-5. Properly encode individual parameter values without double encoding or breaking the gateway URL.
-6. Update `inventoryExportApi.test.ts` to validate the actual URL construction and all query parameters.
-7. Add tests covering pagination, filters, deposit requests, and all=true.
-8. Verify that the backend receives the expected parameters.
+Please investigate all three repositories, especially product-specification-processing-service.
 
-Important restrictions:
-- Do not change the expansion/deposit business logic.
-- Do not modify unrelated files.
-- Do not introduce new DTOs or unnecessary abstractions.
-- Preserve the existing implementation and Rajesh's agreed rules.
-- Do not commit, push, merge or switch branches.
+1. Search the entire workspace for both exact enum values.
+2. Identify the enum definition files and all references to these values.
+3. Verify whether the corresponding else-if routing/handling logic is implemented.
+4. Verify Expansion ON/OFF and Deposit scenarios use the correct enum and routing.
+5. Compare the current branch against its base branch and identify whether these backend changes are actually part of CPLCONFIG-38796.
+6. Check whether any required enum changes were accidentally omitted, reverted or implemented only in UI.
+7. Identify the exact backend files and line numbers containing these changes.
+8. Verify the corresponding backend unit tests.
 
-After the fix:
-- Run the relevant UI tests.
-- Run the backend tests if applicable.
-- Check the complete Git diff.
-- Confirm no unrelated changes were introduced.
-- Report exactly which files changed and the test results.
+IMPORTANT:
+Do not assume that matching UI query parameters with backend @RequestParam names satisfies the enum requirement.
 
-Do not mark the story PR-ready until the API URL issue is resolved and the remaining DEV-only authorization and gateway checks are clearly documented.
+Do not modify any code yet.
+
+Provide a clear status:
+- Implemented and committed to the current working tree.
+- Missing.
+- Implemented incorrectly.
+- Requires further validation.
+
+I need evidence from actual source files and Git diff, not assumptions.
