@@ -1,26 +1,30 @@
-We have completed the code-level validation for CPLCONFIG-38804. Do not redesign or modify the confirmed caching implementation.
+We are proceeding with DEV deployment preparation for CPLCONFIG-38804.
 
-Before DEV deployment, perform one final investigation of the DEV heap configuration.
+The investigation confirms that the 70% DEV heap override was introduced by commit fd684779 and is currently deployed. Both DEV services have experienced exit-137 kills.
 
-1. Inspect commit `fd684779` and identify exactly when and why `java_heap_opts: -XX:MaxRAMPercentage=70` was introduced in `eac/overlays/overlay_dev.yaml`.
+Perform the following:
 
-2. Compare the current branch with the actual DEV deployment baseline. Determine whether the 70% setting is:
-   - Already deployed in DEV.
-   - A new change included in this branch.
-   - An unrelated historical change.
+1. Revert only the DEV heap configuration introduced by fd684779, restoring the original JVM default of 25%.
 
-3. Check previous OOM incidents and determine whether the 70% heap setting contributed to container exit code 137.
+2. Keep the heap configuration rollback separate from the caching implementation.
 
-4. Do not modify the heap configuration, Dockerfile, Kubernetes manifests or any infrastructure files.
+3. Do not modify the confirmed individual-object caching implementation.
 
-5. Confirm whether we can deploy only the six intended Java production/test files without including unrelated configuration changes.
+4. Do not modify application logic, Redis configuration, Dockerfile or unrelated infrastructure settings.
 
-6. Verify the working tree and identify the three untracked files. Ensure technical review documents and POC test files are excluded from the deployment commit.
+5. Verify the final diff carefully:
+   - Three intended production Java files.
+   - Three corresponding test files.
+   - Only the explicitly approved DEV heap configuration rollback.
+   - Exclude technical review documentation and POC test files.
 
-7. Provide a clear recommendation:
-   - Proceed with code-only DEV deployment using the existing DEV configuration.
-   - Or hold deployment because of a genuine infrastructure risk.
+6. Run the full Maven package build and relevant tests again.
 
-Do not stage, commit, push or deploy anything.
+7. Confirm that the DEV deployment branch will use the restored heap baseline.
 
-The objective is to validate the OOM fix in DEV using actual runtime memory metrics, not to claim that synthetic tests prove the issue is resolved.
+8. Provide the exact Git commands for staging only the intended files and the separate heap rollback.
+
+IMPORTANT:
+Do not commit, push, create a PR or trigger deployment yet.
+
+Stop after validation and provide the final deployment readiness report for my approval.
