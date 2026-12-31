@@ -1,15 +1,10 @@
-Based on the completed implementation and DEV2 validation, prepare CPLCONFIG-38796 for PR creation.
+Implementation and DEV2 validation have been completed for CPLCONFIG-38796.
 
-Before raising the PR:
+- Raised PRs for both CPL Builder Admin UI and Product Specification Processing Service repositories.
+- Added UI screenshots and AWS ECS console screenshots as supporting evidence.
+- Validated Credit Cards and Deposits data.
+- Verified Product Name/SKU filtering, pagination and Last Updated Date sorting.
+- Verified role-based menu visibility and API authorization behavior.
+- Unit test suites are passing.
 
-1. Verify the latest changes across all three repositories.
-2. Review the complete Git diff and ensure no unrelated changes are included.
-3. Verify that temporary DEV2 deployment-trigger commits are identified and documented. Do not accidentally remove functional changes.
-4. Confirm the correct target branch is dev2-2027-JAN.
-5. Prepare a clear PR description covering implementation, Expansion ON/OFF behavior, authorization changes, testing results and DEV2 validation.
-6. Clearly document that Expansion OFF is pending DEV2 validation because the shared database flag needs to be changed.
-7. Include the outstanding questions for Rajesh/Navina.
-
-Do not merge the PR. Do not silently discard or revert any functional changes.
-
-Report the final source branch, target branch, repository-wise changes and any remaining blockers before creating the PR.
+Both PRs have been raised and are ready for code review.
