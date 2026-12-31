@@ -1,16 +1,45 @@
-The root cause is confirmed. Before applying the recommended fix, verify the existing PSPS authorization architecture.
+We have successfully deployed CPLCONFIG-38804 to DEV. However, our DEV validation identified a genuine OutOfMemoryError during Redis cache retrieval.
 
-Compare the new productSpecificationDataView endpoint with exportFile and other existing inventory endpoints.
+I want you to fix the OOM permanently. Do not disable the Expansion cache as the final solution.
 
-Specifically:
-1. Confirm whether backend authentication is still enforced when @PreAuthorize is removed.
-2. Verify whether gateway authentication and UI role checks are the established authorization pattern for these endpoints.
-3. Check whether direct API access is restricted appropriately.
-4. Ensure AccessDeniedException and AuthorizationDeniedException are not incorrectly returned as HTTP 500.
-5. Do not introduce a new authorization mechanism or weaken existing security controls.
+Current findings:
+- 715 product IDs populated.
+- DB response size: 8.3 MB.
+- Cached response size: 67.9 MB.
+- Redis GET duration: 19–23 seconds.
+- OutOfMemoryError occurred during Redis GET and GraphQL processing.
+- Root cause: shared ProdFetr catalog data (configs, config attributes, attribute groups and bundles) is duplicated across product documents.
 
-If removing @PreAuthorize is confirmed as the existing approved architecture, implement that consistently and update the OpenAPI documentation and relevant tests.
+Your task:
 
-Otherwise, document the dependency on Rajesh/platform team confirmation.
+1. Trace the complete cache write and read flow.
+2. Identify exactly where shared ProdFetr entities are duplicated.
+3. Examine existing Redis cache patterns and repository implementations before proposing changes.
+4. Design a normalized cache structure:
+   - Store shared ProdFetr entities independently using their IDs.
+   - Store product-specific data separately.
+   - Maintain references to shared entities.
+   - Reconstruct the expected GraphQL response during retrieval.
+5. Avoid unnecessary object duplication during deserialization and hydration.
+6. Preserve existing GraphQL response structure and business functionality.
+7. Maintain cache miss, hit, invalidation and TTL behaviour.
+8. Consider backward compatibility with existing Redis entries and safe cache migration.
+9. Ensure the solution does not introduce N+1 Redis calls. Use appropriate batch retrieval.
+10. Add unit and integration tests covering multiple products sharing the same catalog entities.
 
-Do not commit, push or deploy yet.
+Performance validation:
+- Compare Redis storage size before and after.
+- Measure Redis GET duration.
+- Measure Java heap usage during retrieval and GraphQL response construction.
+- Verify that the OOM is resolved under realistic dataset volume.
+- Confirm no functional regression.
+
+Important:
+- Do not disable the cache as the permanent fix.
+- Do not increase JVM heap as a substitute for fixing data duplication.
+- Do not change unrelated modules or existing cache behaviour.
+- Do not commit or push changes yet.
+
+First provide the proposed implementation approach and then implement it. Run the complete relevant test suite and report actual results.
+
+Do not stop at identifying the problem. Our objective is a working, memory-efficient cache implementation.
