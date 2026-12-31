@@ -1,17 +1,33 @@
-We are ready for CPLCONFIG-38804 DEV deployment preparation.
+We have already spent sufficient time reviewing CPLCONFIG-38804. I don't want another round of reviews or repeated verification prompts.
 
-Before proceeding, perform these final checks:
+Perform ONE comprehensive verification of the entire change set and proceed with DEV deployment.
 
-1. Confirm the three previously pushed configuration changes are intentional and required for DEV deployment.
-2. Confirm spinnaker-trigger.yml will trigger the DEV deployment when the feature branch is pushed.
-3. Confirm the temporary logging configuration does not introduce any deployment or security concerns.
-4. Verify the 60-minute Redis cache TTL configuration.
-5. Verify the current 27-file pending change set and ensure only the intended changes are retained.
-6. Confirm the two proposed commits contain exactly:
-   - Commit 1: DEV heap configuration rollback.
-   - Commit 2: Expansion cache implementation and tests.
-7. Ensure no unrelated files, POC tests or documentation are included.
+Requirements:
 
-If everything is correct, provide the exact final commit and push commands.
+1. Verify the correct repository, current branch and remote. Resolve the discrepancy between feature/CPLCONFIG-37816 and feature/CPLCONFIG-38804.
+2. Verify all intended code, test and configuration changes together.
+3. Confirm the Expansion cache has an independent 60-minute TTL and existing Card Product caching remains unchanged.
+4. Confirm the DEV deployment trigger and configuration are correct.
+5. Ensure POC test files and technical documentation are excluded from commits.
+6. Confirm the heap configuration rollback is correct.
+7. Run the required build and tests, reusing the already successful 1,052-test result if the source has not changed.
+8. Check for accidental changes, sensitive logging or unrelated files.
 
-Do not execute commit, push or deployment commands until I explicitly approve.
+IMPORTANT:
+
+- Do not repeat reviews already completed.
+- Do not ask me to approve each individual verification step.
+- Do not modify unrelated files.
+- Do not create additional documentation.
+- Do not raise a PR yet.
+
+If all checks pass:
+- Stage only the intended files.
+- Create the necessary commits with meaningful messages.
+- Push the correct feature branch to origin.
+- Trigger the configured DEV deployment.
+- Monitor the deployment until its final status is known.
+
+If a genuine blocker exists, stop and report the exact blocker and recommended correction. Do not push an incorrect branch or deploy an unverified change.
+
+Our priority is to get CPLCONFIG-38804 deployed and validated in DEV. We have not reached that stage yet, so let's complete it.
