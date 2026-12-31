@@ -1,22 +1,10 @@
-Continue with CPLCONFIG-38796.
+Rajesh has already confirmed the individual-object caching approach. Please align the current implementation with his instructions.
 
-We have completed implementation and code-level traceability review. Do not repeat the same review or modify working code unnecessarily.
+- Store each ProdSbprodDto individually using its ID as the Redis key.
+- Retrieve the required objects and combine them during reads.
+- Remove the full-list storage under PROD_SBPROD_LIST.
+- Reuse the existing lifecycle model DTO.
+- Retain the existing 60-minute configurable TTL.
+- No scheduled refresh.
 
-Our next priority is deploying the changes into the DEV2 environment before raising the PR.
-
-Please:
-
-1. Identify all modified repositories and confirm their deployment requirements.
-2. Check the existing DEV2 deployment process, Jenkins jobs and deployment dependencies.
-3. Verify whether all required backend and UI changes are ready for DEV2.
-4. Identify configuration, API gateway, enum or environment-specific dependencies.
-5. Prepare a step-by-step DEV2 deployment checklist.
-6. After deployment, help validate all Jira acceptance criteria, including Expansion ON/OFF, both export enums, filters, sorting, pagination and authorization.
-7. Verify application logs and report any failures.
-
-Important:
-- Do not commit, push, merge or raise a PR.
-- Do not make unnecessary code changes.
-- Do not assume deployment succeeded without actual confirmation.
-- Preserve all existing changes.
-- Report any blockers before proceeding with deployment.
+Please review the implementation and tests to ensure there are no deviations from Rajesh's confirmed design. Don't introduce any new DTOs or unnecessary changes.
