@@ -1,82 +1,46 @@
-Continue working on **CPLCONFIG-38796** using all previous analysis, existing workspace changes, Jira requirements, and the instructions from Rajesh and Navina.
+We have already received Rajesh's confirmation on the individual-object caching approach. Do not revisit or redesign the agreed caching architecture.
 
-I want you to perform the final implementation and requirement traceability review.
+The implementation has been updated accordingly, and the full Maven build passes with 1,065 tests and zero failures.
 
-**Important: Do not make any code changes during this review. Do not add tests, commit, push, or discard existing changes.**
+Now perform the final pre-DEV-deployment validation for CPLCONFIG-38804 in the product-specification-data-service repository.
 
-### 1. Preserve confirmed decisions
+**1. Verify the implementation**
+- Each ProdSbprodDto is stored individually using its product ID.
+- The PROD_SBPROD_LIST cache key is completely removed from production code.
+- The ordered ID list is published only after all individual cache writes succeed.
+- Cache reads reconstruct the complete result in the original database order.
+- Missing or unreadable cached products trigger the intended database fallback.
+- Existing DTO, mapper and 60-minute configurable TTL are retained.
+- No unnecessary Hibernate entity graphs, circular references or intermediate object collections are retained.
 
-- Class code: Keep existing `080`. Do not change it to `880`.
-- Expansion ON/OFF: Preserve the existing routing and legacy Admin Inventory flow.
-- Expansion OFF must not incorrectly route through the ProdSbprod export enum.
-- Do not modify the existing XLSX download behavior until confirmation.
-- Do not change the legacy card SKU mapping until confirmation.
-- Keep the legacy card End Date blank until its expected source is confirmed.
-- Do not invent a Product Inventory UI consumer or create an integration that is outside the available repositories.
+**2. Verify OOM mitigation**
+- Compare the new implementation against the original OOM root cause.
+- Review object creation, memory allocation and cache-hit behavior.
+- Check whether the fixed thread pool of 10 introduces any resource-management concerns.
+- Review Redis operations for excessive concurrency or unnecessary allocations.
+- Do not claim OOM is fixed based only on synthetic test results.
 
-### 2. Verify all Jira acceptance criteria
+**3. Check remaining deployment risks**
+- Verify the separate filter-response cache remains compatible with the existing functionality. Do not change it without a demonstrated issue.
+- Review the existing DEV heap configuration separately. Do not silently modify infrastructure or heap settings.
+- Check application shutdown and executor cleanup.
 
-Recheck every acceptance criterion against:
+**4. Run final validation**
+- Run the full Maven package build.
+- Confirm all relevant cache and mapper tests pass.
+- Check for unintended changes, unrelated modifications or configuration changes.
+- Provide the final list of modified production files.
 
-- Jira story and attached PDF.
-- Rajesh's instructions.
-- Navina's instructions.
-- All three repositories.
-- Existing implementation and previous workspace changes.
+**5. Deployment readiness**
+If all code-level checks pass, prepare the changes for DEV deployment.
 
-Verify enum definitions, routing branches, Expansion ON/OFF behavior, deposit restriction, table filtering, sorting, pagination, `all=true` full-dataset retrieval, stable column ordering, permissions and API request mapping.
+Do not commit, push, raise a PR or deploy anything without my explicit approval.
 
-### 3. Review existing implementation
+Provide a concise final report with:
+1. Confirmed checks.
+2. Any genuine blockers.
+3. Build and test results.
+4. Whether the implementation is ready for DEV deployment.
+5. Exact deployment and post-deployment validation steps.
 
-For every requirement, report:
-
-- Expected behavior.
-- Existing implementation.
-- Exact repository, file, class and method.
-- Whether it is implemented correctly.
-- Whether any change is still required.
-
-Do not report something as completed unless you can identify the actual implementation.
-
-### 4. Outstanding clarifications
-
-Keep these four items separate from confirmed requirements:
-
-1. Should the Product Specification option retain the XLSX download alongside the table, or should the table replace it until the separate export story?
-2. For legacy card rows, should `cardProdId` or `mktProdCd` be used as the SKU/equivalent product reference?
-3. Should the legacy card End Date remain blank, or should it come from the feature configuration termination timestamp?
-4. Which application/repository owns the Product Inventory page and consumes `PROD_SBPROD_PROD_INV_VIEW`?
-
-Check the existing conversation, Jira evidence and available code once more before listing these as unanswered. Do not repeat questions already answered.
-
-### 5. Validation
-
-Report the actual results of:
-
-- Backend Maven tests.
-- UI tests and previous test results.
-- HTTP request mapping tests.
-- Git diff and modified files.
-- Any remaining DEV gateway, ADFS role mapping and performance validation.
-
-Do not claim DEV validation is complete unless it has actually been performed.
-
-### 6. Final deliverable
-
-Prepare a concise final report with:
-
-1. Jira acceptance criteria coverage.
-2. Rajesh and Navina instruction alignment.
-3. Implementation completed across all three repositories.
-4. Tests and validation results.
-5. Confirmed decisions.
-6. Outstanding questions and dependencies.
-7. Exact changes required after receiving confirmations.
-8. Final PR readiness assessment.
-
-Clearly distinguish:
-- Backend implementation readiness.
-- UI integration readiness.
-- Overall Jira story readiness.
-
-**Final instruction:** Be evidence-driven. Do not invent requirements, duplicate completed work, introduce speculative changes or modify working code. Preserve all existing workspace changes.
+Important: Rajesh's individual-object caching design is already confirmed. Do not ask him to reconfirm decisions he has already made. Focus only on genuine implementation issues and DEV validation.
