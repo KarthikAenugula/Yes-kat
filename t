@@ -1,41 +1,30 @@
-We are seeing an OutOfMemoryError (OOM) after deploying the CPLCONFIG-38804 caching changes to DEV.
+Your investigation identifies an unbounded graph traversal as the primary suspected cause of OOM in CPLCONFIG-38804.
 
-I need you to investigate the actual root cause before making any code changes.
+I agree with the proposed direction in Section 4, but before implementing it, I want you to validate the following:
 
-Please review the current implementation, especially:
+1. Confirm that all 11 additional back-links introduced in commit 2df59b6d are covered by the common exclusion boundary.
+2. Verify that initializeAllCollections() and the dedicated ModelMapper use exactly the same exclusion rules.
+3. Confirm that the walker has proper cycle protection using entity identity/visited tracking.
+4. Ensure that the existing Card Product cache path remains unchanged.
+5. Verify that Expansion cache behavior, DTO structure, cache keys and TTL remain unchanged.
+6. Investigate whether writeFilterResponseAsBytes() can serialize LinkedHashMap directly without changing the actual JSON response structure.
+7. Confirm that the heap guard, payload-size limit and concurrency gate fail safely and fall back to the database.
+8. Check whether the hourly Card Product cache refresh can overlap with the new cache population.
 
-1. `initializeAllCollections` and full product graph loading.
-2. Full-dataset DTO copying and Redis serialization.
-3. Heap allocation during cache population.
-4. Concurrent requests and potential duplicate cache population.
-5. Existing Redis cache implementation and Expansion cache isolation.
-6. Any differences between the previous implementation and our current implementation that could increase JVM memory consumption.
+Important:
+- Do not introduce new DTOs or envelopes.
+- Reuse existing DTOs and configuration.
+- Do not change Rajesh's agreed caching design.
+- Do not remove fields without confirming the UI GraphQL selection.
+- Do not make unrelated refactoring changes.
 
-**Important constraints:**
+Before implementation, provide:
+- Exact files and methods that need modification.
+- A before/after explanation.
+- Potential Expansion and Card Product regression scenarios.
+- Unit tests and integration tests required.
+- Confirmation that the existing JSON response remains compatible.
 
-- Follow Rajesh's previously agreed caching design.
-- Reuse existing DTOs and ModelMapper configuration.
-- Do not introduce new DTOs, envelopes, dependencies, databases or schedulers.
-- Do not disable caching as the permanent solution without discussing it.
-- Do not change the existing Expansion cache behavior.
-- Avoid unnecessary architectural changes.
+Once validated, implement only the minimum necessary changes and run the full Maven package build and relevant regression tests.
 
-**Evaluate these approaches:**
-
-- Heap-aware cache population.
-- Product-count or payload-size limits.
-- Avoiding unnecessary full-dataset copies.
-- Reducing memory consumption during serialization.
-- Preventing duplicate concurrent cache population.
-
-For each approach, explain its benefits, limitations and potential impact.
-
-First provide:
-
-1. Exact suspected root cause with supporting code references.
-2. Evidence needed from DEV logs or heap analysis.
-3. Recommended minimal fix.
-4. Potential regression risks.
-5. Testing strategy.
-
-Do not modify any files yet. Wait for my approval before implementing the proposed fix.
+Do not consider the fix complete until all tests pass.
