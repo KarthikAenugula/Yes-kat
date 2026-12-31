@@ -1,30 +1,32 @@
-We need to verify the backend enum requirements for CPLCONFIG-38796.
+We have verified the backend implementation for CPLCONFIG-38796.
 
-Navina explicitly requested two separate backend enum values:
+Now I need a final integration gap analysis. Do not modify any code.
 
-1. PROD_SBPROD_PROD_SPEC_DATA_VIEW – Admin Inventory Export / Product Specification Data View.
-2. PROD_SBPROD_PROD_INV_VIEW – Product Inventory Page.
+Please investigate:
 
-Please investigate all three repositories, especially product-specification-processing-service.
+1. Why is PROD_SBPROD_PROD_INV_VIEW implemented in the backend but not referenced anywhere in the UI repositories?
 
-1. Search the entire workspace for both exact enum values.
-2. Identify the enum definition files and all references to these values.
-3. Verify whether the corresponding else-if routing/handling logic is implemented.
-4. Verify Expansion ON/OFF and Deposit scenarios use the correct enum and routing.
-5. Compare the current branch against its base branch and identify whether these backend changes are actually part of CPLCONFIG-38796.
-6. Check whether any required enum changes were accidentally omitted, reverted or implemented only in UI.
-7. Identify the exact backend files and line numbers containing these changes.
-8. Verify the corresponding backend unit tests.
+2. Is the Product Inventory page part of another repository, or is this enum intended for a future UI integration?
 
-IMPORTANT:
-Do not assume that matching UI query parameters with backend @RequestParam names satisfies the enum requirement.
+3. For PROD_SBPROD_PROD_SPEC_DATA_VIEW, why does the current Product Specification flow call the table endpoint instead of the export endpoint?
 
-Do not modify any code yet.
+4. Confirm whether the Admin Inventory Export download functionality actually invokes the new backend routing.
 
-Provide a clear status:
-- Implemented and committed to the current working tree.
-- Missing.
-- Implemented incorrectly.
-- Requires further validation.
+5. Trace both enum values end-to-end:
+   UI → API → Controller → Enum → Utility method → Export response.
 
-I need evidence from actual source files and Git diff, not assumptions.
+6. Verify Expansion ON/OFF and Deposit scenarios against the original requirements discussed with Navina. Identify any behavioural differences.
+
+7. Identify any missing integration tests or actual API validation.
+
+8. Provide a final file-by-file list of all backend and UI changes, including exact line numbers.
+
+Do not assume that backend unit tests alone confirm end-to-end functionality.
+
+Do not change, commit or revert anything.
+
+At the end, provide:
+- Fully implemented
+- Backend implemented, UI integration pending
+- Missing requirements
+- Questions that need confirmation from Navina/Rajesh.
