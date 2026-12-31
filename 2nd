@@ -1,49 +1,82 @@
-Before making any further code changes, perform a final requirement traceability review for CPLCONFIG-38796.
+Continue working on **CPLCONFIG-38796** using all previous analysis, existing workspace changes, Jira requirements, and the instructions from Rajesh and Navina.
 
-You have already completed the backend validation and reported 835 passing tests. Do not repeat the same analysis or modify production code.
+I want you to perform the final implementation and requirement traceability review.
 
-I want you to investigate ONLY the remaining unresolved items.
+**Important: Do not make any code changes during this review. Do not add tests, commit, push, or discard existing changes.**
 
-1. CLASS 080 vs 880:
-   - Search the original Jira description, acceptance criteria, comments and existing implementation.
-   - Compare the exact deposit eligibility requirement with the code.
-   - Do not assume either value is correct.
-   - Provide evidence and identify the source of truth.
+### 1. Preserve confirmed decisions
 
-2. Product Inventory UI:
-   - Search all available repositories and references for PROD_SBPROD_PROD_INV_VIEW.
-   - Identify the expected consumer, application and API integration.
-   - Clearly distinguish missing implementation from a dependency on another repository or team.
+- Class code: Keep existing `080`. Do not change it to `880`.
+- Expansion ON/OFF: Preserve the existing routing and legacy Admin Inventory flow.
+- Expansion OFF must not incorrectly route through the ProdSbprod export enum.
+- Do not modify the existing XLSX download behavior until confirmation.
+- Do not change the legacy card SKU mapping until confirmation.
+- Keep the legacy card End Date blank until its expected source is confirmed.
+- Do not invent a Product Inventory UI consumer or create an integration that is outside the available repositories.
 
-3. Product Specification table:
-   - Review the Jira acceptance criteria and existing XLSX functionality.
-   - Determine whether the table replaces the XLSX download or whether both are required.
-   - Do not implement either assumption without evidence.
+### 2. Verify all Jira acceptance criteria
 
-4. Card Product End Date:
-   - Trace the existing data model, DTOs, database fields and API responses.
-   - Identify the correct End Date source.
+Recheck every acceptance criterion against:
 
-5. Card SKU:
-   - Trace existing card data mappings.
-   - Determine whether SKU and Product ID are equivalent or separate fields.
-   - Identify the correct field expected by the UI.
+- Jira story and attached PDF.
+- Rajesh's instructions.
+- Navina's instructions.
+- All three repositories.
+- Existing implementation and previous workspace changes.
 
-6. Expansion OFF export:
-   - Explain why the legacy table returns data while the new export enum returns an empty response.
-   - Compare this behavior with Rajesh's approved routing design and Jira scope.
-   - Do not change the routing.
+Verify enum definitions, routing branches, Expansion ON/OFF behavior, deposit restriction, table filtering, sorting, pagination, `all=true` full-dataset retrieval, stable column ordering, permissions and API request mapping.
 
-For every item provide:
-- Jira requirement or exact source evidence.
-- Relevant repository, class and method.
-- Current implementation behavior.
-- Whether the item is already covered, a genuine defect, a dependency or requires confirmation.
+### 3. Review existing implementation
 
-IMPORTANT:
-- Do not ask Rajesh or Navina questions that were already answered.
-- Do not modify any code.
-- Do not create additional tests.
-- Do not commit, push or discard existing changes.
+For every requirement, report:
 
-Finish with a concise list of ONLY the questions that genuinely require confirmation from Rajesh or Navina.
+- Expected behavior.
+- Existing implementation.
+- Exact repository, file, class and method.
+- Whether it is implemented correctly.
+- Whether any change is still required.
+
+Do not report something as completed unless you can identify the actual implementation.
+
+### 4. Outstanding clarifications
+
+Keep these four items separate from confirmed requirements:
+
+1. Should the Product Specification option retain the XLSX download alongside the table, or should the table replace it until the separate export story?
+2. For legacy card rows, should `cardProdId` or `mktProdCd` be used as the SKU/equivalent product reference?
+3. Should the legacy card End Date remain blank, or should it come from the feature configuration termination timestamp?
+4. Which application/repository owns the Product Inventory page and consumes `PROD_SBPROD_PROD_INV_VIEW`?
+
+Check the existing conversation, Jira evidence and available code once more before listing these as unanswered. Do not repeat questions already answered.
+
+### 5. Validation
+
+Report the actual results of:
+
+- Backend Maven tests.
+- UI tests and previous test results.
+- HTTP request mapping tests.
+- Git diff and modified files.
+- Any remaining DEV gateway, ADFS role mapping and performance validation.
+
+Do not claim DEV validation is complete unless it has actually been performed.
+
+### 6. Final deliverable
+
+Prepare a concise final report with:
+
+1. Jira acceptance criteria coverage.
+2. Rajesh and Navina instruction alignment.
+3. Implementation completed across all three repositories.
+4. Tests and validation results.
+5. Confirmed decisions.
+6. Outstanding questions and dependencies.
+7. Exact changes required after receiving confirmations.
+8. Final PR readiness assessment.
+
+Clearly distinguish:
+- Backend implementation readiness.
+- UI integration readiness.
+- Overall Jira story readiness.
+
+**Final instruction:** Be evidence-driven. Do not invent requirements, duplicate completed work, introduce speculative changes or modify working code. Preserve all existing workspace changes.
